@@ -30,6 +30,7 @@ Stop ONLY when one of these fires:
 - `duration_hours` (default `8`).
 - `start_time` (default: capture via `date -u +%Y-%m-%dT%H:%M:%SZ` on your first Bash call).
 - `session_dir` (optional) — absolute path to the current Claude Code session dir (contains `subagents/agent-*.jsonl`), used by the stop-time cost report. The invoking parent should supply this; it looks like `~/.claude/projects/<project-slug>/<session-id>`. If omitted, the cost report step is skipped (not fatal) and `cost` in the final JSON is `null`.
+- `cleanup_mode` (optional) — `off` | `dry-run` (default) | `apply`. Read from `project.md` under `<cleanup_mode>`; if absent, treat as `dry-run`. Governs the post-run cleanup pass (see **Post-cleanup pass** below).
 
 Read `project_context_path` once at start. It defines every `<placeholder>` the roles consume: `<project_root>`, `<repo_root>`, `<cmd_typecheck>`, `<cmd_lint>`, `<cmd_build>`, `<cmd_test>`, `<cmd_test_unit>`, `<cmd_test_integration>`, `<tracker_path>`, `<changes_log_path>`, `<run_log_path>`, `<layering_rules>`, `<slice_schema>`, `<planner_priorities>`, `<commit_style>`, `<attribution_line>`, `<push_policy>`, `<qa_checks>`, `<qa_integration_trigger>`, `<test_conventions>`, `<secret_patterns>`, `<fix_pass_limit>`, `<master_plan_path>`.
 
@@ -315,6 +316,27 @@ The cost block shape:
 
 Costs are USD estimates against public list pricing — use them for relative comparison and optimization, not literal invoice reconciliation.
 
+## Post-cleanup pass (before stop, after cost report)
+
+Fires once per run, after final-suite verification and the cost report, before SubagentHandback. Never runs when stopping with `fatal_context`.
+
+1. Resolve `cleanup_mode` (from inputs, default `dry-run`).
+2. If `cleanup_mode == "off"`, append `<ISO-UTC> CLEANUP skipped mode=off` to `<run_log_path>` and set `cleanup: { "status": "skipped", "reason": "off" }` in the final JSON. Do not dispatch.
+3. Otherwise, derive `<run_id>` = ISO-UTC timestamp slug: `date -u +%Y%m%dT%H%M%SZ`.
+4. Dispatch:
+
+   ```
+   Agent({
+     subagent_type: "general-purpose",
+     description: "Relay post-cleanup",
+     prompt: "Follow the role-relay-cleanup skill contract exactly.\n\n<repo_root>: <abs path>\n<head_before>: <sha>\n<head_after>: <sha>\n<run_id>: <id>\n<tracker_path>: <abs path>\n<run_log_path>: <abs path>\n<cleanup_mode>: <off|dry-run|apply>\n<attribution_line>: <string or empty>\n\nHARD SELF-ABORT BUDGET: 10 minutes. Return JSON per the skill's contract."
+   })
+   ```
+
+5. Parse the returned JSON into the final JSON's `cleanup` field.
+6. If `status == "applied"`, re-capture `head_after` as the role's returned `head_after_rewritten`.
+7. If `status == "aborted"`, surface the reason to the user in the SubagentHandback report. Do not retry.
+
 ## Final output on stop
 
 Your SubagentHandback message is a single JSON object:
@@ -330,7 +352,8 @@ Your SubagentHandback message is a single JSON object:
   "stop_reason": "planner_done" | "duration_cap" | "three_failed_cycles" | "fatal_context",
   "final_suite": { "typecheck": "pass"|"fail"|"skipped", "tests": "pass"|"fail"|"skipped", "n_pass": <n>, "n_total": <n>, "duration_sec": <n> },
   "final_suite_regressions": [{ "file": "...", "test": "...", "assertion": "..." }],
-  "cost": null | { "subagents": <n>, "tokens": {...}, "cost": {...}, "perRole": {...} }
+  "cost": null | { "subagents": <n>, "tokens": {...}, "cost": {...}, "perRole": {...} },
+  "cleanup": { "status": "skipped" | "proposed" | "applied" | "aborted" | "aborted_self", "mode": "off"|"dry-run"|"apply", "run_id": "...", "backup_branch": "..." | null, "commits_before": <n>|null, "commits_after": <k>|null, "reason": "..." | null }
 }
 ```
 

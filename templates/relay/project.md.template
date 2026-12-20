@@ -94,6 +94,19 @@ Append it as a trailer after the body (one blank line separator).
 
 `<push_policy>` = Never push, local commits only.
 
+## Post-run cleanup
+
+`<cleanup_mode>` = `dry-run`
+
+Controls the post-run commit-squashing pass (see `role-relay-cleanup`). One of:
+
+- `off` — skip the pass entirely.
+- `dry-run` (default) — propose a squash plan into `<tracker_path>` and
+  `<run_log_path>`; do not rewrite history. Safe on any branch.
+- `apply` — create `relay-backup-<run_id>`, then rewrite history per the
+  proposed plan. Refuses on main/master/trunk or if the commits are already
+  pushed.
+
 ## Secret patterns
 
 `<secret_patterns>` = `xoxp-[a-z]|xoxb-[a-z]|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}`
