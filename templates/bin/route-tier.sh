@@ -40,7 +40,7 @@ need_value() {
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --config) CONFIG="$2"; shift 2 ;;
+    --config)  need_value "$#" --config "${2:-}"; CONFIG="$2"; shift 2 ;;
     --role)    need_value "$#" --role "${2:-}";    role=$(printf '%s' "$2" | tr '[:lower:]' '[:upper:]'); shift 2 ;;
     --profile) need_value "$#" --profile "${2:-}"; profile="$2"; shift 2 ;;
     --model)  want=model;  shift ;;

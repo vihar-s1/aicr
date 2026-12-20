@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/_lib.sh"
 unset AICR_DIR
-command -v jq >/dev/null 2>&1 || { finish; exit 0; }
 HOOK="$REPO_ROOT/templates/hooks/context-guard.sh"
 export TMPDIR="$FIXTURES/tmp"
 mkdir -p "$TMPDIR"

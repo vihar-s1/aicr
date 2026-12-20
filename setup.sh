@@ -186,13 +186,16 @@ fi
 if [ "$MODE" = relay ]; then
   RELAY_ROLES=(planner plan-reviewer coder code-reviewer qa committer)
   ORCH_SRC="$REPO/templates/relay/agents/orchestrator.md"
-  AGENTS_DIR="$HOME/.claude/agents"
+  CCDIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+  CCDIR="${CCDIR%/}"
+  [ -z "$CCDIR" ] && CCDIR="/"
+  AGENTS_DIR="$CCDIR/agents"
   ORCH_DEST="$AGENTS_DIR/relay-orchestrator.md"
   PLACEHOLDER="__RELAY_ORCHESTRATOR_MODEL__"
   TMP_ORCH=""
   trap '[ -n "$TMP_ORCH" ] && rm -f "$TMP_ORCH"' EXIT
 
-  echo -e "${BOLD}aicr — installing relay orchestrator + role skills into ~/.claude/${RESET}"
+  echo -e "${BOLD}aicr — installing relay orchestrator + role skills into $CCDIR/${RESET}"
   echo "────────────────────────────────────────────────────────"
 
   step "Validate"
@@ -252,7 +255,7 @@ if [ "$MODE" = relay ]; then
   step "Role skills"
   for role in "${RELAY_ROLES[@]}"; do
     src="$REPO/templates/relay/skills/role-$role/SKILL.md"
-    dstdir="$HOME/.claude/skills/role-$role"
+    dstdir="$CCDIR/skills/role-$role"
     dst="$dstdir/SKILL.md"
     mkdir -p "$dstdir" || { fail "cannot create $dstdir"; continue; }
     if [ -f "$dst" ] && cmp -s "$src" "$dst"; then
@@ -298,7 +301,7 @@ if [ "$MODE" = relay ]; then
   fi
   for role in "${RELAY_ROLES[@]}"; do
     src="$REPO/templates/relay/skills/role-$role/SKILL.md"
-    dst="$HOME/.claude/skills/role-$role/SKILL.md"
+    dst="$CCDIR/skills/role-$role/SKILL.md"
     if [ -s "$dst" ] && cmp -s "$src" "$dst"; then
       ok "role-$role verified"
     else
@@ -310,6 +313,7 @@ if [ "$MODE" = relay ]; then
   name=$(basename "$T"); root=$T
   RELAY_DIR="$T/.ai/relay"
   if mkdir -p "$RELAY_DIR"; then
+    shopt -u patsub_replacement 2>/dev/null || true
     for pair in project.md.template:project.md tracker.md.template:tracker.md; do
       src="$REPO/templates/relay/${pair%%:*}"; dest="${pair##*:}"
       if [ -e "$RELAY_DIR/$dest" ]; then
@@ -325,10 +329,20 @@ if [ "$MODE" = relay ]; then
     done
     for dest in project.md tracker.md; do
       f="$RELAY_DIR/$dest"
-      if [ -s "$f" ] && ! grep -qE '__[A-Z_]+__' "$f"; then
+      if [ -s "$f" ] && ! grep -qE '__(PROJECT_NAME|PROJECT_ROOT)__' "$f"; then
         ok "$dest verified"
       else
         fail "scaffold produced stale/empty $dest"
+      fi
+    done
+    GI="$T/.gitignore"
+    for entry in .ai/relay/run.log .ai/relay/CHANGES.md; do
+      if [ -f "$GI" ] && grep -Fqx "$entry" "$GI"; then
+        skip ".gitignore already lists $entry"
+      elif { [ ! -s "$GI" ] || [ -z "$(tail -c1 "$GI")" ] || echo >> "$GI"; } && printf '%s\n' "$entry" >> "$GI"; then
+        ok ".gitignore: added $entry"
+      else
+        fail "cannot update $GI"
       fi
     done
   else
@@ -337,7 +351,7 @@ if [ "$MODE" = relay ]; then
 
   legacy="$AGENTS_DIR/relay-orchestrator-lite.md"
   if [ -f "$legacy" ]; then
-    info "legacy file present: $legacy — safe to delete manually; lite is now AICR_RELAY_PROFILE=lite"
+    echo -e "  ${YELLOW}⚠${RESET} warning: legacy relay-orchestrator-lite.md present at $legacy — safe to delete (lite is now AICR_RELAY_PROFILE=lite)"
   fi
 
   echo ""

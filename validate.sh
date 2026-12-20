@@ -185,6 +185,7 @@ check_relay_config() {
 
   local roles="ORCHESTRATOR PLANNER PLAN_REVIEWER CODER CODE_REVIEWER QA COMMITTER"
   local role key val bad="" missing="" present=0 unset_tiers=""
+  local tier_key lite_unset_tiers=""
   local std
   std=$(grep -E '^RELAY_[A-Z_]+=' "$cfg" | grep -vE '^RELAY_LITE_' || true)
 
@@ -241,6 +242,21 @@ check_relay_config() {
     done < <(grep -E '^RELAY_LITE_[A-Z_]*=' "$cfg")
     if [ -z "$bad" ]; then
       check "RELAY_LITE_* valid" "ok"
+      while IFS='=' read -r key _; do
+        val="${!key:-}"
+        case "$val" in
+          FAST|BALANCED|DEEP) ;;
+          *) continue ;;
+        esac
+        tier_key="MODEL_$val"
+        if [ -z "${!tier_key:-}" ]; then
+          case " $lite_unset_tiers " in
+            *" $tier_key "*) ;;
+            *) lite_unset_tiers="$lite_unset_tiers $tier_key" ;;
+          esac
+        fi
+      done < <(grep -E '^RELAY_LITE_[A-Z_]*=' "$cfg")
+      [ -n "$lite_unset_tiers" ] && warn "RELAY_LITE_* bound to empty model" "unset:$lite_unset_tiers"
     else
       check "RELAY_LITE_* valid" "bad:$bad"
     fi

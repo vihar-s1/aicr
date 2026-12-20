@@ -29,7 +29,11 @@ t() { # name cfg expected_rc expected_out args...
   local name=$1 cfg=$2 erc=$3 eout=$4; shift 4
   run bash "$RT" --config "$cfg" "$@"
   assert_eq "$name (rc)" "$erc" "$RC"
-  case "$OUT" in *"$eout"*) assert_eq "$name (out)" x x ;; *) assert_eq "$name (out)" "$eout" "$OUT" ;; esac
+  if [ -z "$eout" ]; then
+    assert_eq "$name (out)" "" "$OUT"
+  else
+    case "$OUT" in *"$eout"*) assert_eq "$name (out)" x x ;; *) assert_eq "$name (out)" "$eout" "$OUT" ;; esac
+  fi
 }
 
 t "1 coder standard"            "$CFG" 0 BALANCED --tier --role CODER --profile standard
@@ -56,6 +60,10 @@ t "18 garbage tier"             "$BAD" 7 ""       --tier --role CODER
 t "19 missing role value"       "$CFG" 2 ""       --role
 t "20 role value is flag"       "$CFG" 2 ""       --role --tier
 t "21 missing config"           "$FIXTURES/none" 3 "" --role CODER
+
+ERR=$(bash "$RT" --config 2>&1 >/dev/null); RC=$?
+assert_eq "22 bare --config (rc)" 2 "$RC"
+case "$ERR" in *"--config needs a value"*) assert_eq "22 bare --config (err)" x x ;; *) assert_eq "22 bare --config (err)" "--config needs a value" "$ERR" ;; esac
 
 run diff templates/bin/route-tier.sh .ai/bin/route-tier.sh
 assert_eq "template and .ai copy identical" 0 "$RC"

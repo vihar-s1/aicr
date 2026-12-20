@@ -14,8 +14,8 @@ for f in *.test.sh; do
 done
 Z=$((X + Y))
 if [ "$Z" -eq 0 ]; then
-  echo "no hook tests yet"
-  exit 0
+  printf '%s\n' 'tests/hooks: no *.test.sh files found' >&2
+  exit 2
 fi
 echo "hooks: $X files passed, $Y failed"
 [ "$Y" -eq 0 ]

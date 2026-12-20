@@ -108,7 +108,7 @@ Automated hook tests live in `tests/hooks/`. Run them all with
 `bash tests/hooks/run-all.sh`; it auto-discovers every `*.test.sh` there.
 A test sources `_lib.sh` and uses `run_hook <path> <json>` (sets `HOOK_RC`,
 `HOOK_OUT`, `HOOK_ERR`), `assert_eq`, `assert_contains`, and ends with
-`finish`. Tests skip cleanly when `jq` is missing.
+`finish`. When `jq` is missing, the harness prints `[SKIP] jq not installed` on stderr and exits 0 at `_lib.sh` source time.
 
 ## Validator pre-commit hook
 

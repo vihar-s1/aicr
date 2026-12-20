@@ -19,4 +19,18 @@ assert_eq "rc" 3 "$HOOK_RC"
 assert_contains "out" "$HOOK_OUT" '{"a":"x\\ny"}'
 assert_contains "err" "$HOOK_ERR" "err"
 
+printf '#!/usr/bin/env bash\nexit 0\n' > "$FIXTURES/quick.sh"
+big=$(head -c 200000 /dev/zero | tr '\0' 'x')
+run_hook ./quick.sh "$big"
+assert_eq "sigpipe guard rc" 0 "$HOOK_RC"
+
+empty="$FIXTURES/emptybin"
+mkdir -p "$empty"
+skip_err=$(PATH="$empty" /bin/bash -c "source '$REPO_ROOT/tests/hooks/_lib.sh'" 2>&1 >/dev/null)
+skip_rc=$?
+if command -v jq >/dev/null 2>&1; then
+  assert_eq "jq-missing rc" 0 "$skip_rc"
+  assert_contains "jq-missing skip msg" "$skip_err" "[SKIP]"
+fi
+
 finish

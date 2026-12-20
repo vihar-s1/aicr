@@ -162,6 +162,46 @@ assert_eq "s-e: name with space" 1 "$(grep -cF '# Relay project context — my p
 assert_eq "s-e: root with space" 1 "$(grep -cF "<project_root>\` = \`$SP\`" "$SP/.ai/relay/project.md")"
 assert_eq "s-e: no tokens" 0 "$(grep -cE '__[A-Z_]+__' "$SP/.ai/relay/project.md" "$SP/.ai/relay/tracker.md" | grep -vc ':0$')"
 
+# s-f: patsub_replacement safety
+rm -f "$SP/.ai/relay/project.md" "$SP/.ai/relay/tracker.md"
+relay "$SP"
+assert_eq "s-f: exit 0" 0 "$RC"
+assert_eq "s-f: ampersand literal" 1 "$(grep -cF '# Relay project context — my proj & co' "$SP/.ai/relay/project.md")"
+relay "$SP"
+assert_eq "s-f: rerun exit 0" 0 "$RC"
+assert_eq "s-f: ampersand literal after rerun" 1 "$(grep -cF '# Relay project context — my proj & co' "$SP/.ai/relay/project.md")"
+
+# s-g: verify-grep narrowed
+new_env
+relay "$PROJ"
+assert_eq "s-g: scaffold exit 0" 0 "$RC"
+echo 'arbitrary __USER_CUSTOM__ token' >> "$PROJ/.ai/relay/project.md"
+relay "$PROJ"
+assert_eq "s-g: rerun exit 0" 0 "$RC"
+assert_eq "s-g: no stale failure" 0 "$(printf '%s' "$OUT" | grep -c 'scaffold produced stale/empty')"
+
+# s-h: .gitignore entries
+new_env
+relay "$PROJ"
+assert_eq "s-h: exit 0" 0 "$RC"
+assert_eq "s-h: .gitignore exists" 1 "$([ -f "$PROJ/.gitignore" ] && echo 1 || echo 0)"
+for e in .ai/relay/run.log .ai/relay/CHANGES.md; do
+  grep -Fxq "$e" "$PROJ/.gitignore"; assert_eq "s-h: has $e" 0 "$?"
+done
+relay "$PROJ"
+assert_eq "s-h: rerun exit 0" 0 "$RC"
+for e in .ai/relay/run.log .ai/relay/CHANGES.md; do
+  assert_eq "s-h: $e once" 1 "$(grep -Fxc "$e" "$PROJ/.gitignore")"
+done
+new_env
+printf '# existing' > "$PROJ/.gitignore"
+relay "$PROJ"
+assert_eq "s-h: preexisting exit 0" 0 "$RC"
+assert_eq "s-h: sentinel preserved" 1 "$(grep -Fxc '# existing' "$PROJ/.gitignore")"
+for e in .ai/relay/run.log .ai/relay/CHANGES.md; do
+  assert_eq "s-h: preexisting appended $e" 1 "$(grep -Fxc "$e" "$PROJ/.gitignore")"
+done
+
 # i. real HOME untouched
 export HOME="$REAL_HOME"
 assert_eq "i: real HOME orchestrator unchanged" "$REAL_BEFORE" "$(real_sig)"

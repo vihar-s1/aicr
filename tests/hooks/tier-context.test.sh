@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 source "$(dirname "$0")/_lib.sh"
+printf '[bash target] %s (%s)\n' "$BASH" "$BASH_VERSION" >&2
 unset AICR_DIR
-command -v jq >/dev/null 2>&1 || { finish; exit 0; }
 HOOK="$REPO_ROOT/templates/hooks/tier-context.sh"
 STDIN='{"hook_event_name":"SessionStart"}'
 mkdir -p "$HOOK_CWD/.ai"
@@ -54,6 +54,29 @@ body=$(ctx)
 assert_contains "escaped route" "$body" '← say "hi" a\\b'
 jq -e . <<<"$HOOK_OUT" >/dev/null
 assert_eq "parses with escapes" 0 $?
+
+# 3b. Single backslash
+printf '%s\n' 'MODEL_FAST=m-fast' "ROUTE_FAST='a\\b'" > "$HOOK_CWD/.ai/config"
+run_hook "$HOOK" "$STDIN"
+body=$(ctx)
+assert_contains "single backslash" "$body" '← a\b'
+jq -e . <<<"$HOOK_OUT" >/dev/null
+assert_eq "single backslash parses" 0 $?
+
+# 3c. Tab character
+printf 'MODEL_FAST=m-fast\nROUTE_FAST='"'"'a\tb'"'"'\n' > "$HOOK_CWD/.ai/config"
+run_hook "$HOOK" "$STDIN"
+body=$(ctx)
+assert_contains "tab preserved" "$body" "← a"$'\t'"b"
+jq -e . <<<"$HOOK_OUT" >/dev/null
+assert_eq "tab parses" 0 $?
+
+# 3d. Multi-line value
+printf 'MODEL_FAST=m-fast\nROUTE_FAST='"'"'line1\nline2'"'"'\n' > "$HOOK_CWD/.ai/config"
+run_hook "$HOOK" "$STDIN"
+jq -e . <<<"$HOOK_OUT" >/dev/null
+assert_eq "multiline parses" 0 $?
+assert_eq "multiline two lines" 2 "$(jq -r .hookSpecificOutput.additionalContext <<<"$HOOK_OUT" | grep -c 'line[12]$')"
 
 # 4. Partial tiers
 : > "$HOOK_CWD/.ai/config"

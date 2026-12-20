@@ -22,3 +22,5 @@ CLAUDE.md
 
 # relay planning docs live at playground scope, not inside aicr
 # (see ../.claude/relay/aicr/); nothing to ignore here.
+.ai/relay/run.log
+.ai/relay/CHANGES.md

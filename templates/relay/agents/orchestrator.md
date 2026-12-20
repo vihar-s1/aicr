@@ -93,19 +93,28 @@ for role in plan_reviewer coder code_reviewer qa committer; do
   m=$(./.ai/bin/route-tier.sh --role "$role" --profile "$PROFILE" --model); rc=$?
   case $rc in
     0) ;;
-    3|5|6|7) echo "ROLE_ROUTE $role error $rc" >> "<run_log_path>"; echo "FATAL $role $rc"; exit 1 ;;
+    3|5|6|7) echo "$(date -u +%FT%TZ) c<n> ROLE_ROUTE $role error $rc" >> "<run_log_path>"; echo "FATAL $role $rc"; exit 1 ;;
   esac
-  t=$(./.ai/bin/route-tier.sh --role "$role" --profile "$PROFILE" --tier)
-  echo "ROLE_ROUTE $role $PROFILE $t $m" >> "<run_log_path>"
+  t=$(./.ai/bin/route-tier.sh --role "$role" --profile "$PROFILE" --tier); rc=$?
+  if [ $rc -ne 0 ]; then
+    echo "$(date -u +%FT%TZ) c<n> ROLE_ROUTE $role tier_error $rc" >> "<run_log_path>"; echo "FATAL $role tier $rc"; exit 1
+  fi
+  echo "$(date -u +%FT%TZ) c<n> ROLE_ROUTE $role $PROFILE $t $m" >> "<run_log_path>"
   echo "$role=$m"
 done
 
-# planner: resolved per slice (see next section); <slice text> is the next open tracker line
-p=$(./.ai/bin/route-tier.sh --role planner --profile "$PROFILE" --strict --model "<slice text>"); rc=$?
+# planner: resolved per slice (see next section); the next open tracker line is captured as data, never interpolated as code
+slice_text=$(awk '/^- \[ \]/ && !/DONE/{sub(/^- \[ \] /,""); print; exit}' "<tracker_path>")
+p=$(./.ai/bin/route-tier.sh --role planner --profile "$PROFILE" --strict --model "$slice_text"); rc=$?
 case $rc in
-  0) t=$(./.ai/bin/route-tier.sh --role planner --profile "$PROFILE" --tier "<slice text>"); echo "ROLE_ROUTE planner $PROFILE $t $p" >> "<run_log_path>" ;;
-  4) p="$MODEL_DEEP_RESOLVED"; echo "ROLE_ROUTE planner fallback $p (4)" >> "<run_log_path>" ;;
-  *) echo "ROLE_ROUTE planner error $rc" >> "<run_log_path>"; echo "FATAL planner $rc"; exit 1 ;;
+  0)
+    t=$(./.ai/bin/route-tier.sh --role planner --profile "$PROFILE" --tier "$slice_text"); rc=$?
+    if [ $rc -ne 0 ]; then
+      echo "$(date -u +%FT%TZ) c<n> ROLE_ROUTE planner tier_error $rc" >> "<run_log_path>"; echo "FATAL planner tier $rc"; exit 1
+    fi
+    echo "$(date -u +%FT%TZ) c<n> ROLE_ROUTE planner $PROFILE $t $p" >> "<run_log_path>" ;;
+  4) p="$MODEL_DEEP_RESOLVED"; echo "$(date -u +%FT%TZ) c<n> ROLE_ROUTE planner fallback $p (4)" >> "<run_log_path>" ;;
+  *) echo "$(date -u +%FT%TZ) c<n> ROLE_ROUTE planner error $rc" >> "<run_log_path>"; echo "FATAL planner $rc"; exit 1 ;;
 esac
 echo "planner=$p"
 ```
@@ -201,7 +210,7 @@ Spawn a general-purpose subagent (pass the literal resolved plan_reviewer model 
 <ISO-UTC> c<n> PLAN_REVIEWER <verdict>
 ```
 
-If `verdict == "revise"`, pass revisions back to a new planner subagent **once**. If still revised on the second return, accept and continue. If `approved`, continue.
+If `verdict == "revise"`, pass revisions back to a new planner subagent **once** (reuse the resolved plan_reviewer model from the pre-cycle block as the planner's `model` for this revision pass — not the per-slice planner model). If still revised on the second return, accept and continue. If `approved`, continue.
 
 ### 3. Coder
 

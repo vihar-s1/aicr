@@ -352,9 +352,11 @@ project's planning docs.
   each project's relay uses that project's model tier bindings.
 - Global install is intentional: one orchestrator serves every aicr-shaped
   project. Planning docs are per-project and live under `.ai/relay/` alongside
-  `.ai/hooks/` and `.ai/bin/`, not under `.claude/`. Re-runs overwrite global
-  files (versioned by aicr commit); project scaffold files are only created
-  if absent.
+  `.ai/hooks/` and `.ai/bin/`, not under `.claude/`. On re-runs each global
+  file is byte-compared with `cmp`: identical files are left alone, and any
+  change writes a timestamped `<path>.bak.<ts>` backup before the new content
+  lands. Project scaffold files (project.md, tracker.md) are only created when
+  absent, never overwritten.
 
 ### Activating the lite profile
 

@@ -11,6 +11,8 @@ if awk 'BEGIN{c=0} /^---$/ && c<2 {c++; next} c>=2' "$f" | grep -Eqi '\b(opus|so
 grep -q PLANNER_ROUTE "$f" && fail "PLANNER_ROUTE present"
 grep -Eq -- '--role (plan-reviewer|code-reviewer)' "$f" && fail "hyphenated role name"
 [ "$(grep -Ec 'role (plan_reviewer|code_reviewer)' "$f")" -ge 2 ] || fail "underscore role names <2 matches"
+grep -q 'pass the literal resolved' "$f" || fail "literal-resolved phrase missing"
+grep -q -- '--strict' "$f" || fail "--strict flag missing"
 
 for role in code-reviewer coder committer plan-reviewer planner qa; do
   d="templates/relay/skills/role-$role"
