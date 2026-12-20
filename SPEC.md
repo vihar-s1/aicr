@@ -253,6 +253,9 @@ every change. Two recommended integrations:
   This catches CLAUDE.md growth and config drift at PR time, which is the
   only moment where enforcement is cheap.
 
+`./validate.sh --check [dir]` verifies the emitted `.cursorrules` and
+`.github/copilot-instructions.md` are in sync with `.ai/` (exit 0 in sync).
+
 `./validate.sh --measure [dir]` reports what the always-loaded files cost per
 turn and per session. `CLAUDE.md` is re-sent every turn, so it is the only file
 whose size compounds — this is what makes the 150-line limit a measurement
@@ -368,11 +371,11 @@ overlay (`RELAY_LITE_*`), not a second agent.
 
 ## Roadmap
 
-**Phase 2 — cross-assistant generators.** Ship `.ai/bin/emit-cursor.sh` and
-`.ai/bin/emit-copilot.sh` as explicit, scripted one-shots: read `.ai/CLAUDE.md`
+**Phase 2 — cross-assistant generators (shipped).** `.ai/bin/emit-cursor.sh` and
+`.ai/bin/emit-copilot.sh` are explicit, scripted one-shots: read `.ai/CLAUDE.md`
 plus `.ai/tools.md` and write `.cursorrules` and `.github/copilot-instructions.md`
 at the project root. Scripts, not daemons — the author re-runs them after
-editing `.ai/`, same as `sync-settings.sh`. `validate.sh --check` verifies the
+editing `.ai/`, same as `sync-settings.sh`. `validate.sh --check` (shipped) verifies the
 generated files are current. `.ai/` stays the single source of truth; the
 emitted files are build artifacts and should be gitignored or regenerated in
 CI, not hand-edited.

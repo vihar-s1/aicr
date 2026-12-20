@@ -125,3 +125,15 @@ Exit codes carry the part callers get wrong. `0` resolved, `3` no config, and
 with `--strict`, `4` nothing matched. A caller that cannot tolerate a guess
 uses `--strict` and keeps its own default on `3` or `4` — "I could not classify
 this" must not reach the dispatcher disguised as `DEFAULT_TIER`.
+
+`bin/emit-cursor.sh` generates `.cursorrules` for Cursor from `.ai/CLAUDE.md`
+followed by `.ai/tools.md`, so `.ai/` stays the single source of truth and the
+output is never hand-edited (it is gitignored). `--check` exits 1 when
+`.cursorrules` is missing or has drifted, and prints the diff on stderr; a
+missing input file exits 2.
+
+`bin/emit-copilot.sh` does the same for GitHub Copilot, writing
+`.github/copilot-instructions.md` (creating `.github/` if needed) from the same
+two inputs. The output is gitignored, `--check` behaves identically, and the
+exit codes match `emit-cursor.sh`. Both emitters share the scaffolding in
+`bin/emit-common.sh`, which they source.

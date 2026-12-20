@@ -10,6 +10,7 @@ DIR="."
 for arg in "$@"; do
   case "$arg" in
     --measure)  MODE=measure ;;
+    --check)    MODE=check ;;
     --help|-h)  MODE=help ;;
     -*)         echo "Unknown option: $arg" >&2; exit 1 ;;
     *)          DIR="$arg" ;;
@@ -42,11 +43,44 @@ validate.sh — aicr spec validator
 
   ./validate.sh [DIR]              check DIR against the spec (default: .)
   ./validate.sh --measure [DIR]    report the token cost of always-loaded files
+  ./validate.sh --check [DIR]    verify generated files are in sync with .ai/
   ./validate.sh --help             this message
 
 Exit 0 = pass, 1 = failures found.
 USAGE
   exit 0
+fi
+
+# ── Check (emitter drift) ───────────────────────────────────────────────────
+run_emitter_check() {
+  local label="$1" script="$2" out rc first
+  if [ ! -x "$script" ]; then
+    warn "$label emitter missing" "skipped"
+    return 0
+  fi
+  out=$("$script" --dir "$DIR" --check 2>&1)
+  rc=$?
+  if [ "$rc" -eq 0 ]; then
+    check "$label in sync" ok
+  else
+    first=$(printf '%s\n' "$out" | head -n 1)
+    check "$label in sync" "drift (exit $rc) — $first"
+    printf '%s\n' "$out" | sed 's/^/      /'
+  fi
+}
+
+if [ "$MODE" = check ]; then
+  echo "── Emitter drift ───────────────────────────────────"
+  if [ ! -d "$DIR/.ai/bin" ]; then
+    warn ".ai/bin/" "missing — no emitters to check"
+  else
+    run_emitter_check "settings" "$DIR/.ai/bin/sync-settings.sh"
+    run_emitter_check "cursor" "$DIR/.ai/bin/emit-cursor.sh"
+    run_emitter_check "copilot" "$DIR/.ai/bin/emit-copilot.sh"
+  fi
+  echo ""
+  echo "Results: $PASS passed, $FAIL failed, $WARN warnings"
+  [ "$FAIL" -eq 0 ] && exit 0 || exit 1
 fi
 
 # ── Measure ─────────────────────────────────────────────────────────────────

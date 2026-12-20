@@ -16,6 +16,7 @@ model heavier than the task needs.
 ./setup.sh --init ../your-project        # scaffold .ai/ and wire the hooks
 ./validate.sh ../your-project            # check your work
 ./validate.sh --measure ../your-project  # what the always-loaded files cost
+./validate.sh --check ../your-project    # emitted Cursor/Copilot files still match .ai/
 ./setup.sh --relay ../your-project     # install the autonomous relay orchestrator (optional)
 ```
 
@@ -39,7 +40,10 @@ Relay is optional — a bundled autonomous orchestrator that reads `.ai/config` 
 │   └── tier-context.sh    injects the routing policy at session start
 └── bin/
     ├── route-tier.sh      resolve a task to tier/model/effort from config
-    └── sync-settings.sh   write model+effort from config into .claude/settings.json
+    ├── sync-settings.sh   write model+effort from config into .claude/settings.json
+    ├── emit-cursor.sh     generate .cursorrules from .ai/CLAUDE.md + tools.md
+    ├── emit-copilot.sh    generate .github/copilot-instructions.md from the same source
+    └── emit-common.sh     shared scaffolding sourced by both emitters
 ```
 
 `config` is the only file holding concrete values — everything else refers to
@@ -54,7 +58,7 @@ external orchestrator can consume the same declaration.
 |---|---|
 | [SPEC.md](SPEC.md) | The specification |
 | `templates/` | The deliverable — the *only* canonical source committed |
-| `validate.sh` | Zero-dependency validator; `--measure` reports per-turn token cost |
+| `validate.sh` | Zero-dependency validator; `--measure` reports per-turn token cost; `--check` verifies emitted files are current |
 | `setup.sh` | `--init` scaffolds a project; `--self` composes aicr's own `.ai/`; `--tools` installs token-optimization tooling |
 | [docs/templates.md](docs/templates.md) | What each template file is for, and how to fill it |
 | [docs/hooks.md](docs/hooks.md) | Hook contract, wiring, and testing |
