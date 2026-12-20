@@ -8,7 +8,7 @@ templates in.
 | Hook | Event | Effect |
 |---|---|---|
 | `exclude-guard.sh` | `PreToolUse` on `Read\|Edit\|Write` | Blocks any path matching `.ai/exclusions.md` |
-| `context-guard.sh` | `PostToolUse` on `Read` | Warns at `WARN_FILES`, then at `MAX_FILES`. Exit 1 on invalid session_id (non-blocking; only exit 2 blocks). |
+| `context-guard.sh` | `PostToolUse` on `Read` + `SessionStart` | Warns at `WARN_FILES`, then at `MAX_FILES`. On `SessionStart` with `source == "compact"` it deletes its counter so the post-compact context starts at zero. Exit 1 on invalid session_id (non-blocking; only exit 2 blocks). |
 | `tier-context.sh` | `SessionStart` | Injects the routing policy from `.ai/config` |
 
 ## Wiring
@@ -32,7 +32,10 @@ Add to `.claude/settings.json` in the project root:
     ],
     "SessionStart": [
       {
-        "hooks": [{ "type": "command", "command": ".ai/hooks/tier-context.sh" }]
+        "hooks": [
+          { "type": "command", "command": ".ai/hooks/tier-context.sh" },
+          { "type": "command", "command": ".ai/hooks/context-guard.sh" }
+        ]
       }
     ]
   }

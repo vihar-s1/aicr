@@ -79,4 +79,24 @@ state_files=$(find "$TMPDIR" -name 'aicr-reads-*' | wc -l | tr -d ' ')
 assert_eq "invalid session no state files" "0" "$state_files"
 export TMPDIR="$TMPDIR_MAIN"
 
+# SessionStart branch: `source == "compact"` resets the counter; other values
+# leave the tally alone so a plain startup/resume does not drop in-flight state.
+session_start_payload() {  # <session> <source>
+  jq -nc --arg s "$1" --arg src "$2" '{session_id:$s,source:$src}'
+}
+echo 42 > "$TMPDIR/aicr-reads-A"
+run_hook "$HOOK" "$(session_start_payload A startup)"
+assert_eq "startup rc" 0 "$HOOK_RC"
+assert_eq "startup keeps counter" "42" "$(cat "$TMPDIR/aicr-reads-A")"
+run_hook "$HOOK" "$(session_start_payload A resume)"
+assert_eq "resume rc" 0 "$HOOK_RC"
+assert_eq "resume keeps counter" "42" "$(cat "$TMPDIR/aicr-reads-A")"
+run_hook "$HOOK" "$(session_start_payload A compact)"
+assert_eq "compact rc" 0 "$HOOK_RC"
+if [ -e "$TMPDIR/aicr-reads-A" ]; then
+  assert_eq "compact removes counter" "removed" "present"
+else
+  assert_eq "compact removes counter" "removed" "removed"
+fi
+
 finish

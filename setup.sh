@@ -143,7 +143,10 @@ if [ "$MODE" = init ] || [ "$MODE" = self ]; then
   "hooks": {
     "SessionStart": [
       {
-        "hooks": [{ "type": "command", "command": ".ai/hooks/tier-context.sh" }]
+        "hooks": [
+          { "type": "command", "command": ".ai/hooks/tier-context.sh" },
+          { "type": "command", "command": ".ai/hooks/context-guard.sh" }
+        ]
       }
     ],
     "PreToolUse": [
@@ -407,14 +410,59 @@ verify_settings() {
 }
 
 # curl | bash is how these projects ship. Make it a visible decision, not a default.
+#
+# The upstream projects (Caveman, codebase-memory-mcp, ...) ship from `main`,
+# so we cannot pin a stable commit sha at authoring time without going stale on
+# every upstream fix. Compromise: download to a temp file, show sha256 + size +
+# head + tail, confirm again with the content in front of the user, then run.
+# Supplies the visibility a pin would have given; the user still owns the
+# decision. For hash-locked installs, override by downloading manually and
+# verifying against a known sha before running.
 run_remote_installer() {
   local name="$1" url="$2"
   info "Installer: $url"
-  if ! confirm "Run the $name install script?"; then
+  if ! confirm "Fetch the $name install script for review?"; then
     skip "$name skipped by user"
     return 1
   fi
-  curl -fsSL "$url" | bash
+  local tmp
+  tmp=$(mktemp -t "aicr-install-XXXXXX.sh") || { fail "mktemp failed"; return 1; }
+  if ! curl -fsSL "$url" -o "$tmp"; then
+    fail "download failed: $url"
+    rm -f "$tmp"
+    return 1
+  fi
+  local bytes lines sha
+  bytes=$(wc -c < "$tmp" | tr -d ' ')
+  lines=$(wc -l < "$tmp" | tr -d ' ')
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha=$(sha256sum "$tmp" | awk '{print $1}')
+  elif command -v shasum >/dev/null 2>&1; then
+    sha=$(shasum -a 256 "$tmp" | awk '{print $1}')
+  else
+    sha="(no sha256sum/shasum available)"
+  fi
+  echo
+  echo "---- $name installer preview ----"
+  echo "url:    $url"
+  echo "bytes:  $bytes"
+  echo "lines:  $lines"
+  echo "sha256: $sha"
+  echo "---- first 20 lines ----"
+  head -20 "$tmp"
+  echo "---- last 10 lines ----"
+  tail -10 "$tmp"
+  echo "---- end preview ----"
+  echo
+  if ! confirm "Execute this script?"; then
+    skip "$name execution declined after preview"
+    rm -f "$tmp"
+    return 1
+  fi
+  bash "$tmp"
+  local rc=$?
+  rm -f "$tmp"
+  return "$rc"
 }
 
 step "RTK — CLI output compression"

@@ -26,8 +26,10 @@ payload=$(cat)
 # Count per session, not globally — parallel sessions must not share a tally.
 if command -v jq >/dev/null 2>&1; then
   session=$(printf '%s' "$payload" | jq -r '.session_id // "default"')
+  source_kind=$(printf '%s' "$payload" | jq -r '.source // empty')
 else
   session="default"
+  source_kind=""
 fi
 
 case $session in
@@ -38,6 +40,20 @@ case $session in
 esac
 
 state="${TMPDIR:-/tmp}/aicr-reads-${session}"
+
+# SessionStart branch: when Claude Code resumes a session after /compact, the
+# PostToolUse counter above is stale (it survives in /tmp across the compact).
+# Reset it so warnings fire against the post-compact context, not the old one.
+# The `source` field is "startup" | "resume" | "compact" per Claude Code's
+# SessionStart contract; only "compact" clears, so a normal startup/resume keeps
+# any in-flight tally.
+if [ -n "$source_kind" ]; then
+  if [ "$source_kind" = "compact" ]; then
+    rm -f "$state"
+  fi
+  exit 0
+fi
+
 count=$(cat "$state" 2>/dev/null || echo 0)
 count=$((count + 1))
 echo "$count" > "$state"
