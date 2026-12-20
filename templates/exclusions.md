@@ -1,5 +1,7 @@
 # Secrets and credentials
-**/.env*
+**/.env
+**/.env.*.local
+**/.env.local
 **/secrets/**
 **/*.pem
 **/*.key

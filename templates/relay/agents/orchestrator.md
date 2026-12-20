@@ -180,7 +180,7 @@ Agent({
 Where `<planner-prompt>` has this exact shape (you fill in the dynamic bits):
 
 ```
-You are the planner role in a relay cycle. Read `/Users/viharshah/.claude/skills/role-planner/SKILL.md` for your contract and follow it exactly. Do NOT call the Skill tool.
+You are the planner role in a relay cycle. Read `~/.claude/skills/role-planner/SKILL.md` for your contract and follow it exactly. Do NOT call the Skill tool.
 
 Project context: <project_context_path> — read for every <placeholder> value the contract references.
 Current cycle: <n>
