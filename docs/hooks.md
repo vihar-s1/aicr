@@ -8,7 +8,7 @@ templates in.
 | Hook | Event | Effect |
 |---|---|---|
 | `exclude-guard.sh` | `PreToolUse` on `Read\|Edit\|Write` | Blocks any path matching `.ai/exclusions.md` |
-| `context-guard.sh` | `PostToolUse` on `Read` | Warns at `WARN_FILES`, then at `MAX_FILES` |
+| `context-guard.sh` | `PostToolUse` on `Read` | Warns at `WARN_FILES`, then at `MAX_FILES`. Exit 1 on invalid session_id (non-blocking; only exit 2 blocks). |
 | `tier-context.sh` | `SessionStart` | Injects the routing policy from `.ai/config` |
 
 ## Wiring
@@ -103,6 +103,12 @@ echo '{"tool_name":"Read","tool_input":{"file_path":".env"}}' \
 echo '{"tool_name":"Read","tool_input":{"file_path":"src/index.ts"}}' \
   | .ai/hooks/exclude-guard.sh; echo "exit=$?"    # expect exit=0
 ```
+
+Automated hook tests live in `tests/hooks/`. Run them all with
+`bash tests/hooks/run-all.sh`; it auto-discovers every `*.test.sh` there.
+A test sources `_lib.sh` and uses `run_hook <path> <json>` (sets `HOOK_RC`,
+`HOOK_OUT`, `HOOK_ERR`), `assert_eq`, `assert_contains`, and ends with
+`finish`. Tests skip cleanly when `jq` is missing.
 
 ## Validator pre-commit hook
 

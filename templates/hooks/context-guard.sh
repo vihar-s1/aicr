@@ -5,7 +5,9 @@
 # at WARN_FILES, then again at MAX_FILES. Limits come from .ai/config, so
 # there is one place to change them.
 #
-# Never blocks: always exits 0. It is a nudge to /compact, not a gate.
+# Never blocks: exits 0 on valid input, and exits 1 on an invalid session_id
+# (non-blocking — Claude Code only treats exit 2 as blocking, see docs/hooks.md).
+# It is a nudge to /compact, not a gate.
 
 set -uo pipefail
 
@@ -27,6 +29,13 @@ if command -v jq >/dev/null 2>&1; then
 else
   session="default"
 fi
+
+case $session in
+  ''|*[!A-Za-z0-9_-]*)
+    printf '%s\n' '[aicr] context-guard: invalid session_id (allowed: A-Za-z0-9_-)' >&2
+    exit 1
+    ;;
+esac
 
 state="${TMPDIR:-/tmp}/aicr-reads-${session}"
 count=$(cat "$state" 2>/dev/null || echo 0)
