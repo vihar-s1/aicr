@@ -5,6 +5,7 @@
 #   ./setup.sh --self [DIR]   same as --init, then overlay self/* on top of .ai/
 #                             (used to regenerate aicr's own dog-food; DIR
 #                             defaults to the aicr repo itself)
+#   ./setup.sh --relay [DIR]   install relay orchestrator + role skills into ~/.claude/
 #   ./setup.sh --tools        install token-optimization tooling for Claude Code
 #   ./setup.sh --help         this message
 #
@@ -33,7 +34,7 @@ fail() { echo -e "  ${RED}✗${RESET} $1"; FAIL=$((FAIL+1)); }
 info() { echo -e "  ${YELLOW}→${RESET} $1"; }
 
 usage() {
-  sed -n '2,10p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
   cat <<'EOF'
 
 Options for --tools:
@@ -56,6 +57,7 @@ while [ $# -gt 0 ]; do
   case "$1" in
     --init)        MODE=init; [ $# -gt 1 ] && [[ "$2" != --* ]] && { TARGET="$2"; shift; } ;;
     --self)        MODE=self; TARGET="$REPO"; [ $# -gt 1 ] && [[ "$2" != --* ]] && { TARGET="$2"; shift; } ;;
+    --relay)       MODE=relay; [ $# -gt 1 ] && [[ "$2" != --* ]] && { TARGET="$2"; shift; } ;;
     --tools)       MODE=tools ;;
     --no-headroom) SKIP_HEADROOM=true ;;
     --yes|-y)      ASSUME_YES=true ;;
@@ -176,6 +178,172 @@ JSON
     echo "  3. Trim $TARGET/.ai/exclusions.md and scope.md to this project"
     echo "  4. Check your work: $REPO/validate.sh $TARGET"
   fi
+  exit 0
+fi
+
+# ── Mode: --relay ─────────────────────────────────────────────────────────────
+
+if [ "$MODE" = relay ]; then
+  RELAY_ROLES=(planner plan-reviewer coder code-reviewer qa committer)
+  ORCH_SRC="$REPO/templates/relay/agents/orchestrator.md"
+  AGENTS_DIR="$HOME/.claude/agents"
+  ORCH_DEST="$AGENTS_DIR/relay-orchestrator.md"
+  PLACEHOLDER="__RELAY_ORCHESTRATOR_MODEL__"
+  TMP_ORCH=""
+  trap '[ -n "$TMP_ORCH" ] && rm -f "$TMP_ORCH"' EXIT
+
+  echo -e "${BOLD}aicr — installing relay orchestrator + role skills into ~/.claude/${RESET}"
+  echo "────────────────────────────────────────────────────────"
+
+  step "Validate"
+  T=$(cd "${TARGET:-.}" 2>/dev/null && pwd) || { fail "cannot cd into ${TARGET:-.}"; exit 1; }
+  info "project: $T"
+  if [ ! -x "$T/.ai/bin/route-tier.sh" ] || [ ! -f "$T/.ai/config" ]; then
+    fail "$T has no .ai/bin/route-tier.sh + .ai/config — run ./setup.sh --init first"
+    exit 1
+  fi
+  missing=0
+  srcs=("$ORCH_SRC")
+  for role in "${RELAY_ROLES[@]}"; do srcs+=("$REPO/templates/relay/skills/role-$role/SKILL.md"); done
+  for src in "${srcs[@]}"; do
+    [ -f "$src" ] || { fail "missing template: $src"; missing=1; }
+  done
+  for src in "$REPO/templates/relay/project.md.template" "$REPO/templates/relay/tracker.md.template"; do
+    [ -f "$src" ] || { fail "missing template: $src"; missing=1; }
+  done
+  [ "$missing" -eq 0 ] || exit 1
+  ok "project and templates present"
+
+  step "Resolve orchestrator model"
+  m=$("$T/.ai/bin/route-tier.sh" --config "$T/.ai/config" --role orchestrator --model); rc=$?
+  if [ "$rc" -ne 0 ]; then
+    fail "route-tier.sh exited $rc resolving the orchestrator model"; exit 1
+  fi
+  if [ -z "$m" ]; then
+    fail "orchestrator tier has no model — set MODEL_<TIER> in $T/.ai/config"; exit 1
+  fi
+  if ! [[ $m =~ ^[A-Za-z0-9._-]+$ ]]; then
+    fail "resolved model '$m' is not a valid model id"; exit 1
+  fi
+  ok "orchestrator model: $m"
+
+  step "Render orchestrator"
+  mkdir -p "$AGENTS_DIR" || { fail "cannot create $AGENTS_DIR"; exit 1; }
+  TMP_ORCH=$(mktemp "$AGENTS_DIR/.orch.XXXXXX") || { fail "mktemp failed in $AGENTS_DIR"; exit 1; }
+  while IFS= read -r line || [ -n "$line" ]; do
+    if [ "$line" = "model: $PLACEHOLDER" ]; then line="model: $m"; fi
+    printf '%s\n' "$line"
+  done < "$ORCH_SRC" > "$TMP_ORCH"
+  if grep -q "$PLACEHOLDER" "$TMP_ORCH"; then
+    fail "placeholder still present after render"; exit 1
+  fi
+  if ! sed -n '1,10p' "$TMP_ORCH" | grep -qxF "model: $m"; then
+    fail "model line not found in rendered frontmatter"; exit 1
+  fi
+  ok "rendered to temp file"
+
+  ts=$(date +%Y%m%d%H%M%S)
+  bak_path() {
+    local p="$1.bak.$ts"
+    [ -e "$p" ] && p="$1.bak.$ts-$$"
+    echo "$p"
+  }
+
+  step "Role skills"
+  for role in "${RELAY_ROLES[@]}"; do
+    src="$REPO/templates/relay/skills/role-$role/SKILL.md"
+    dstdir="$HOME/.claude/skills/role-$role"
+    dst="$dstdir/SKILL.md"
+    mkdir -p "$dstdir" || { fail "cannot create $dstdir"; continue; }
+    if [ -f "$dst" ] && cmp -s "$src" "$dst"; then
+      skip "role-$role up to date"
+    elif [ -f "$dst" ]; then
+      bak=$(bak_path "$dst")
+      if cp "$dst" "$bak" && cp "$src" "$dst"; then
+        ok "role-$role updated (backup: $bak)"
+      else
+        fail "role-$role update failed"
+      fi
+    elif cp "$src" "$dst"; then
+      ok "role-$role installed"
+    else
+      fail "role-$role install failed"
+    fi
+  done
+
+  step "Orchestrator"
+  if [ -f "$ORCH_DEST" ] && cmp -s "$TMP_ORCH" "$ORCH_DEST"; then
+    rm -f "$TMP_ORCH"; TMP_ORCH=""
+    skip "relay-orchestrator.md up to date"
+  elif [ -f "$ORCH_DEST" ]; then
+    bak=$(bak_path "$ORCH_DEST")
+    if cp "$ORCH_DEST" "$bak" && mv "$TMP_ORCH" "$ORCH_DEST"; then
+      TMP_ORCH=""
+      ok "relay-orchestrator.md updated (backup: $bak)"
+    else
+      fail "relay-orchestrator.md update failed"
+    fi
+  elif mv "$TMP_ORCH" "$ORCH_DEST"; then
+    TMP_ORCH=""
+    ok "relay-orchestrator.md installed"
+  else
+    fail "relay-orchestrator.md install failed"
+  fi
+
+  step "Verify"
+  if sed -n '1,10p' "$ORCH_DEST" 2>/dev/null | grep -qxF "model: $m" && ! grep -q "$PLACEHOLDER" "$ORCH_DEST"; then
+    ok "relay-orchestrator.md has model: $m"
+  else
+    fail "relay-orchestrator.md failed verification"
+  fi
+  for role in "${RELAY_ROLES[@]}"; do
+    src="$REPO/templates/relay/skills/role-$role/SKILL.md"
+    dst="$HOME/.claude/skills/role-$role/SKILL.md"
+    if [ -s "$dst" ] && cmp -s "$src" "$dst"; then
+      ok "role-$role verified"
+    else
+      fail "role-$role failed verification"
+    fi
+  done
+
+  step "Project scaffold"
+  name=$(basename "$T"); root=$T
+  RELAY_DIR="$T/.ai/relay"
+  if mkdir -p "$RELAY_DIR"; then
+    for pair in project.md.template:project.md tracker.md.template:tracker.md; do
+      src="$REPO/templates/relay/${pair%%:*}"; dest="${pair##*:}"
+      if [ -e "$RELAY_DIR/$dest" ]; then
+        info "exists at $RELAY_DIR/$dest; keeping (delete to regenerate)"
+        continue
+      fi
+      c=$(<"$src"); c=${c//__PROJECT_NAME__/$name}; c=${c//__PROJECT_ROOT__/$root}
+      if printf '%s\n' "$c" > "$RELAY_DIR/$dest"; then
+        ok "scaffolded $RELAY_DIR/$dest"
+      else
+        fail "cannot write $RELAY_DIR/$dest"
+      fi
+    done
+    for dest in project.md tracker.md; do
+      f="$RELAY_DIR/$dest"
+      if [ -s "$f" ] && ! grep -qE '__[A-Z_]+__' "$f"; then
+        ok "$dest verified"
+      else
+        fail "scaffold produced stale/empty $dest"
+      fi
+    done
+  else
+    fail "cannot create $RELAY_DIR"
+  fi
+
+  legacy="$AGENTS_DIR/relay-orchestrator-lite.md"
+  if [ -f "$legacy" ]; then
+    info "legacy file present: $legacy — safe to delete manually; lite is now AICR_RELAY_PROFILE=lite"
+  fi
+
+  echo ""
+  echo "────────────────────────────────────────────────────────"
+  echo -e "${BOLD}Results: ${GREEN}$PASS done${RESET}  ${YELLOW}$SKIP skipped${RESET}  ${RED}$FAIL failed${RESET}"
+  [ "$FAIL" -gt 0 ] && exit 1
   exit 0
 fi
 

@@ -272,6 +272,100 @@ think about this repo again — except when onboarding someone new.
 
 ---
 
+## Relay
+
+`RELAY_<ROLE>` keys in `config` bind each relay role (ORCHESTRATOR, PLANNER,
+PLAN_REVIEWER, CODER, CODE_REVIEWER, QA, COMMITTER) to a tier: `FAST`,
+`BALANCED`, `DEEP`, or `AUTO`. Tiers resolve through `MODEL_<TIER>` and
+`EFFORT_<TIER>`, so no model names appear in the bindings.
+
+`AUTO` means "resolve per slice via the `ROUTE_*` keyword matching". Only the
+planner defaults to it, because it alone sees the slice description; every
+other role has a fixed workload per cycle.
+
+The lite profile is a sparse overlay. Each `RELAY_LITE_<ROLE>` is optional and
+falls back per key: `RELAY_LITE_<ROLE>` → `RELAY_<ROLE>` → `BALANCED`.
+
+`validate.sh` contract: skip entirely if no `RELAY_*` key exists; fail on a
+value outside the four above, an unknown role suffix, or a partial standard
+profile (some but not all seven keys); warn, never fail, when a bound tier's
+`MODEL_<TIER>` is empty.
+
+The resolver and orchestrator ship as templates:
+`templates/bin/route-tier.sh` resolves a role to a tier and model, and
+`templates/relay/agents/orchestrator.md` drives the loop.
+
+### Resolver contract (`route-tier.sh --role` / `--profile`)
+
+`--role <NAME>` takes a role name. Matching is case-insensitive, but
+underscores are required: the uppercased input must match one of
+`ORCHESTRATOR`, `PLANNER`, `PLAN_REVIEWER`, `CODER`, `CODE_REVIEWER`, `QA`,
+`COMMITTER`. Hyphens exit 5 (`plan-reviewer` uppercases to `PLAN-REVIEWER`,
+which is not in the list). `--profile <standard|lite>` defaults to `standard`;
+any other value exits 6.
+
+Resolution order with `--role <ROLE>`:
+
+- profile=lite: `RELAY_LITE_<ROLE>` if set (even to `AUTO`), else
+  `RELAY_<ROLE>` if set, else `BALANCED`.
+- profile=standard: `RELAY_<ROLE>` if set, else `BALANCED`.
+- An `AUTO` result falls through to keyword routing
+  (`ROUTE_DEEP` > `ROUTE_BALANCED` > `ROUTE_FAST`) using the trailing
+  slice-text args.
+
+A non-`AUTO` role binding ignores the slice-text args entirely, and `--strict`
+never exits 4 for a fixed binding.
+
+Output flags: `--model` prints the resolved model, `--tier` prints the
+resolved tier (never the literal `AUTO`), `--effort` prints the effort. The
+default output is `TIER MODEL EFFORT`.
+
+Exit codes:
+
+- `0` — resolved
+- `2` — `--role` or `--profile` given without a value (next arg missing or
+  starts with `--`)
+- `3` — config file not found
+- `4` — `--strict` and no keyword matched (`AUTO` path only)
+- `5` — unknown role name
+- `6` — unknown profile value
+- `7` — resolved `RELAY_*` / `RELAY_LITE_*` value not in
+  `{FAST,BALANCED,DEEP,AUTO}`
+
+Without `--role`, `--profile` is still validated (`--profile bogus` exits 6)
+but has no other effect; the default keyword routing path runs.
+
+### Installation (`setup.sh --relay`)
+
+`./setup.sh --relay <project>` installs the relay globally and scaffolds the
+project's planning docs.
+
+- It installs the orchestrator agent and the 6 role skills into
+  `~/.claude/agents/relay-orchestrator.md` and `~/.claude/skills/role-*/SKILL.md`,
+  and scaffolds `<project>/.ai/relay/project.md` and
+  `<project>/.ai/relay/tracker.md` from the templates.
+- The orchestrator frontmatter's `model:` is resolved from the target
+  project's `.ai/config` via `route-tier.sh --role orchestrator --model`, so
+  each project's relay uses that project's model tier bindings.
+- Global install is intentional: one orchestrator serves every aicr-shaped
+  project. Planning docs are per-project and live under `.ai/relay/` alongside
+  `.ai/hooks/` and `.ai/bin/`, not under `.claude/`. Re-runs overwrite global
+  files (versioned by aicr commit); project scaffold files are only created
+  if absent.
+
+### Activating the lite profile
+
+The orchestrator reads `AICR_RELAY_PROFILE` from its launch prompt, not from an
+exported environment variable: the launcher embeds the value in the prompt
+text. When it is unset, the profile is `standard`. To opt into lite, the
+launcher (e.g. `/relay lite`) passes `AICR_RELAY_PROFILE=lite` in the launch
+prompt, and the orchestrator forwards that value to every
+`route-tier.sh --profile` call. aicr ships one orchestrator
+(`templates/relay/agents/orchestrator.md`); the lite profile is a config
+overlay (`RELAY_LITE_*`), not a second agent.
+
+---
+
 ## Roadmap
 
 **Phase 2 — cross-assistant generators.** Ship `.ai/bin/emit-cursor.sh` and

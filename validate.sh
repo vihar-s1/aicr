@@ -125,6 +125,94 @@ if [ "$MODE" = measure ]; then
   exit 0
 fi
 
+# Relay templates shipped with aicr. Absent templates/relay = no-op.
+check_relay_templates() {
+  local dir="$1"
+  [ -d "$dir/templates/relay" ] || return 0
+  local rel missing=""
+  for rel in agents/orchestrator.md \
+    skills/role-planner/SKILL.md skills/role-plan-reviewer/SKILL.md \
+    skills/role-coder/SKILL.md skills/role-code-reviewer/SKILL.md \
+    skills/role-qa/SKILL.md skills/role-committer/SKILL.md \
+    project.md.template tracker.md.template; do
+    [ -e "$dir/templates/relay/$rel" ] || missing="${missing:+$missing,}$dir/templates/relay/$rel"
+  done
+  if [ -z "$missing" ]; then
+    check "relay templates present" "ok"
+  else
+    check "relay templates present" "missing:$missing"
+  fi
+}
+
+# Relay role -> tier bindings. Absent profile = no-op so older configs pass.
+check_relay_config() {
+  local cfg="$1"
+  grep -qE '^RELAY_[A-Z_]+=' "$cfg" || return 0
+
+  local roles="ORCHESTRATOR PLANNER PLAN_REVIEWER CODER CODE_REVIEWER QA COMMITTER"
+  local role key val bad="" missing="" present=0 unset_tiers=""
+  local std
+  std=$(grep -E '^RELAY_[A-Z_]+=' "$cfg" | grep -vE '^RELAY_LITE_' || true)
+
+  if [ -n "$std" ]; then
+    for role in $roles; do
+      key="RELAY_$role"
+      if [ -z "${!key+x}" ]; then
+        missing="$missing $key"
+        continue
+      fi
+      present=$((present+1))
+      val="${!key}"
+      case "$val" in
+        FAST|BALANCED|DEEP|AUTO) ;;
+        *) bad="$bad $key='$val'" ;;
+      esac
+    done
+    while IFS='=' read -r key _; do
+      case " $roles " in
+        *" ${key#RELAY_} "*) ;;
+        *) bad="$bad $key(unknown role)" ;;
+      esac
+    done <<< "$std"
+    [ "$present" -lt 7 ] && bad="$bad partial profile, missing:$missing"
+    if [ -z "$bad" ]; then
+      check "RELAY_* valid" "ok"
+      for role in $roles; do
+        key="RELAY_$role"; val="${!key}"
+        [ "$val" = AUTO ] && continue
+        tier_key="MODEL_$val"
+        if [ -z "${!tier_key:-}" ]; then
+          case " $unset_tiers " in *" $tier_key "*) ;; *) unset_tiers="$unset_tiers $tier_key" ;; esac
+        fi
+      done
+      [ -n "$unset_tiers" ] && warn "RELAY_* bound to empty model" "unset:$unset_tiers"
+    else
+      check "RELAY_* valid" "bad:$bad"
+    fi
+  fi
+
+  if grep -qE '^RELAY_LITE_[A-Z_]*=' "$cfg"; then
+    bad=""
+    while IFS='=' read -r key _; do
+      role="${key#RELAY_LITE_}"
+      case " $roles " in
+        *" $role "*) ;;
+        *) bad="$bad $key(unknown role)"; continue ;;
+      esac
+      val="${!key}"
+      case "$val" in
+        FAST|BALANCED|DEEP|AUTO) ;;
+        *) bad="$bad $key='$val'" ;;
+      esac
+    done < <(grep -E '^RELAY_LITE_[A-Z_]*=' "$cfg")
+    if [ -z "$bad" ]; then
+      check "RELAY_LITE_* valid" "ok"
+    else
+      check "RELAY_LITE_* valid" "bad:$bad"
+    fi
+  fi
+}
+
 echo "Validating: $DIR"
 echo ""
 
@@ -236,7 +324,11 @@ if [ -f "$CONFIG" ]; then
   else
     warn "TURNS_PER_SESSION" "unset — --measure will assume 40"
   fi
+
+  check_relay_config "$CONFIG"
 fi
+
+check_relay_templates "$DIR"
 
 echo ""
 echo "── Content ─────────────────────────────────────────"

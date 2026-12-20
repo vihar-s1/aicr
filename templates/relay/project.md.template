@@ -1,0 +1,124 @@
+# Relay project context — __PROJECT_NAME__
+
+The relay-orchestrator agent reads this file and feeds every value into the
+generic `role-*` skills. Project-specific context lives here; the skills stay
+generic.
+
+## Mission for this run
+
+TODO: describe what this run should ship. List the concrete deliverables and
+what "feature complete" means for this project.
+
+## Paths
+
+- `<project_root>` = `__PROJECT_ROOT__`
+- `<repo_root>` = `__PROJECT_ROOT__`
+- `<master_plan_path>` = `""` (none; the tracker is the plan)
+- `<tracker_path>` = `__PROJECT_ROOT__/.ai/relay/tracker.md`
+- `<changes_log_path>` = `__PROJECT_ROOT__/.ai/relay/CHANGES.md` (append locally, gitignored, never commit it)
+- `<run_log_path>` = `__PROJECT_ROOT__/.ai/relay/run.log`
+
+## Commands
+
+Run all commands from `<repo_root>`.
+
+- `<cmd_typecheck>` = `# TODO: your typecheck command`
+- `<cmd_lint>` = `# TODO: your lint command`
+- `<cmd_build>` = `# TODO: your build command`
+- `<cmd_test>` = `# TODO: your test command`
+
+## Fix-pass policy
+
+- `<fix_pass_limit>` = `2`
+
+## Layering rules
+
+`<layering_rules>` =
+
+- TODO: project-specific rules (module boundaries, forbidden imports, where
+  concrete values may live).
+- Reuse existing types and helpers; do not duplicate schemas.
+- No new dependencies unless the plan names them.
+
+## Slice schema
+
+`<slice_schema>` =
+
+A slice is a vertically-integrated change that is independently shippable in
+one cycle. Each slice names, in order:
+
+1. **Implementation** change (code, config, scripts).
+2. **Wiring** of the change into the places that consume it.
+3. **Docs** change that refers to the new behavior.
+4. **Tests** that cover the new behavior.
+5. **Non-goals**: exactly what this slice does NOT cover, pushed to the next slice.
+
+Slices use lettered sub-ids (A, B, C...). A slice too large for one cycle is
+split into numbered sub-slices (B1a, B1b).
+
+## Planner priorities
+
+`<planner_priorities>` =
+
+- **Finish before starting.** Complete half-shipped work (missing wiring,
+  docs, or tests) before opening the next feature.
+- Prefer small implementation + docs + test bundles over large single-layer cuts.
+- Cross-cutting items only when a feature slice already needs them.
+- Follow-ups accumulate under `## Follow-ups` until a dedicated hardening cycle.
+
+## QA
+
+- `<qa_checks>` = the typecheck and test commands above must exit 0.
+- `<qa_fast_lane>` = always run `<cmd_typecheck>` + `<cmd_lint>`.
+- `<test_conventions>` = tests live next to the code they cover, need no
+  network, and travel with the change in the same slice.
+
+## Commit style
+
+`<commit_style>` =
+
+- Title: one line, 70 characters or fewer, imperative mood, with a
+  conventional-commit prefix (feat, fix, docs, chore, refactor, test).
+- Body: 2-3 sentences on WHY and anything surprising about HOW. Trailing
+  `follow-ups:` line for items discovered mid-cycle.
+
+`<attribution_line>` =
+
+```
+Co-Authored-By: Claude Opus 4.7 <noreply@anthropic.com>
+```
+
+Append it as a trailer after the body (one blank line separator).
+
+## Push policy
+
+`<push_policy>` = Never push, local commits only.
+
+## Secret patterns
+
+`<secret_patterns>` = `xoxp-[a-z]|xoxb-[a-z]|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}`
+
+## Changes log line shape
+
+```
+- <HH:MM UTC> · <feature>/<slice> · <sha> · <one-line what-changed>
+```
+
+Grouped under `## <YYYY-MM-DD>` sections, newest at the bottom of the day.
+
+## Tracker shape
+
+The tracker uses:
+
+- `## In progress` — annotated notes for the currently open or just-closed
+  cycle. The planner updates it; the committer clears it after reconciliation.
+- `## Features` — the ordered feature list with slice checkboxes. The
+  committer marks `[x]` with the sha when a slice is done.
+- `## Cross-cutting` — same, for cross-cutting work.
+- `## Follow-ups` — ad-hoc notes the planner may append.
+- `## History` — one `## YYYY-MM-DD` section per day; one line per shipped
+  cycle: `- cycle <n> · <feature>/<slice> · done · <sha>`.
+
+## Known pitfalls
+
+TODO — project-specific

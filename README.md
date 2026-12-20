@@ -16,9 +16,12 @@ model heavier than the task needs.
 ./setup.sh --init ../your-project        # scaffold .ai/ and wire the hooks
 ./validate.sh ../your-project            # check your work
 ./validate.sh --measure ../your-project  # what the always-loaded files cost
+./setup.sh --relay ../your-project     # install the autonomous relay orchestrator (optional)
 ```
 
 Then fill in `.ai/CLAUDE.md` and set the model tiers in `.ai/config`.
+
+Relay is optional — a bundled autonomous orchestrator that reads `.ai/config` for per-role model tiers and drives a planner → reviewer → coder → QA → committer loop. See SPEC §Relay.
 
 ## Layout
 

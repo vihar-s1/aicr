@@ -57,3 +57,28 @@ AGENT_MD_SECTION_MAX_LINES=40
 # repeated cost of always-loaded files. Set it to your real average.
 
 TURNS_PER_SESSION=40
+
+# ── Relay role bindings ───────────────────────────────────────────
+# Which tier each relay role runs on. Values: FAST | BALANCED | DEEP | AUTO.
+# A tier resolves to MODEL_<TIER> / EFFORT_<TIER> above. All seven keys
+# must be set together, or none (validate.sh rejects a partial profile).
+#
+# AUTO = resolve per slice via the ROUTE_* keyword matching above. Only the
+# planner defaults to it: it sees the slice description, while every other
+# role has a fixed workload per cycle.
+
+RELAY_ORCHESTRATOR=BALANCED
+RELAY_PLANNER=AUTO
+RELAY_PLAN_REVIEWER=DEEP
+RELAY_CODER=BALANCED
+RELAY_CODE_REVIEWER=DEEP
+RELAY_QA=FAST
+RELAY_COMMITTER=FAST
+
+# Lite profile overlay: sparse, set only the roles that differ. Resolution
+# per role: RELAY_LITE_<ROLE> -> RELAY_<ROLE> -> BALANCED.
+
+RELAY_LITE_PLANNER=BALANCED
+RELAY_LITE_PLAN_REVIEWER=FAST
+RELAY_LITE_CODER=FAST
+RELAY_LITE_CODE_REVIEWER=FAST
