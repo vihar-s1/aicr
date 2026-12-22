@@ -1,7 +1,8 @@
 # Secrets and credentials
 **/.env
-**/.env.*.local
-**/.env.local
+**/.env.*
+!**/.env.example
+!**/.env.sample
 **/secrets/**
 **/*.pem
 **/*.key

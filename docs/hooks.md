@@ -86,13 +86,16 @@ blocking every file operation in the project. `validate.sh` flags a missing
 
 | Glob | Matches |
 |---|---|
-| `**/` | any depth, including none — `**/.env*` catches both `.env` and `app/.env` |
+| `**/` | any depth, including none — `**/.env.*` catches `.env.production` and `app/.env.staging` |
 | `**` | anything, across directory boundaries |
 | `*` | anything except `/` |
 | `?` | one character except `/` |
 | `dir/` | expands to `dir/**` (the directory's contents) |
+| `!pattern` | re-allows a path an earlier pattern blocked; last-match-wins, gitignore-style |
 
 Everything after `#` on a line is a comment. Blank lines are skipped.
+
+Patterns are evaluated in order; the last match (including `!`-negations) decides. A literal leading `!` in a filename is not supported (escape with `\!` not implemented).
 
 Patterns match **repo-relative** paths, so they behave the same wherever the
 repo is checked out.

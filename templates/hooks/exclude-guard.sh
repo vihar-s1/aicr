@@ -72,21 +72,33 @@ glob_to_regex() {
   printf '%s' "$out"
 }
 
-# No pipeline here: a `while read` in a pipeline runs in a subshell, so an
-# exit inside it would only kill the subshell and the guard would never fire.
+# Last match wins (gitignore semantics): a `!pattern` line re-allows a path an
+# earlier pattern blocked, and a later plain pattern can block it again.
+# No pipeline here: a `while read` in a pipeline runs in a subshell, so state
+# set inside it would be lost before the verdict is read.
+verdict="allow"
+matched_pattern=""
 while IFS= read -r line; do
   line="${line%%#*}"                       # strip inline comments
   line="$(printf '%s' "$line" | tr -d '[:space:]')"
   [ -n "$line" ] || continue
 
   pattern="$line"
+  negate=0
+  if [[ "$pattern" == '!'* ]]; then negate=1; pattern="${pattern#!}"; fi
+  [ -n "$pattern" ] || continue
   [[ "$pattern" == */ ]] && pattern="${pattern}**"   # `dir/` means its contents
 
   regex="^$(glob_to_regex "$pattern")$"
   if [[ "$rel" =~ $regex ]]; then
-    echo "[aicr] Blocked by $EXCLUSIONS (pattern: $line): $rel" >&2
-    exit 2
+    matched_pattern="$line"
+    if (( negate )); then verdict="allow"; else verdict="block"; fi
   fi
 done < "$EXCLUSIONS"
+
+if [ "$verdict" = "block" ]; then
+  echo "[aicr] Blocked by $EXCLUSIONS (pattern: $matched_pattern): $rel" >&2
+  exit 2
+fi
 
 exit 0

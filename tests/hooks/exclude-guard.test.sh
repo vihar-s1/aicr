@@ -9,7 +9,10 @@ esac
 mkdir -p "$HOOK_CWD/.ai"
 cat > "$HOOK_CWD/.ai/exclusions.md" <<'EOT'
 # comment
-**/.env*
+**/.env
+**/.env.*
+!**/.env.example
+!**/.env.sample
 secrets/
 **/*.pem
 **/*.ipynb
@@ -49,6 +52,24 @@ assert_contains "notebook_path blocked stderr" "$HOOK_ERR" "Blocked by"
 
 run_hook "$HOOK" '{not json'
 assert_eq "malformed json fail-open rc" 0 "$HOOK_RC"
+
+run_hook "$HOOK" "$(payload "$HOOK_CWD/.env.production" file_path)"
+assert_eq "env.production blocked rc" 2 "$HOOK_RC"
+run_hook "$HOOK" "$(payload "app/.env.staging" file_path)"
+assert_eq "env.staging blocked rc" 2 "$HOOK_RC"
+run_hook "$HOOK" "$(payload "$HOOK_CWD/.env.example" file_path)"
+assert_eq "env.example negated rc" 0 "$HOOK_RC"
+assert_eq "env.example negated stderr" "" "$HOOK_ERR"
+run_hook "$HOOK" "$(payload "app/.env.sample" file_path)"
+assert_eq "env.sample negated rc" 0 "$HOOK_RC"
+
+printf '%s\n' '**/.env.*' '!**/.env.example' '**/.env.example' > "$HOOK_CWD/.ai/exclusions.md"
+run_hook "$HOOK" "$(payload ".env.example" file_path)"
+assert_eq "re-block after negation rc" 2 "$HOOK_RC"
+
+printf '%s\n' '!**/.env.example' > "$HOOK_CWD/.ai/exclusions.md"
+run_hook "$HOOK" "$(payload ".env.example" file_path)"
+assert_eq "negation without prior block rc" 0 "$HOOK_RC"
 
 rm -f "$HOOK_CWD/.ai/exclusions.md"
 run_hook "$HOOK" "$(payload "$HOOK_CWD/.env" file_path)"
