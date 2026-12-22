@@ -47,7 +47,7 @@ Options:
 
 Options for --tools:
   --compression {rtk|headroom|both|none}
-                  inbound-compression layer; both can double-trim (default: both)
+                  compression layer; both can double-trim (default: both)
   --no-headroom   deprecated; use --compression rtk
   --yes           don't prompt before running third-party install scripts
 
