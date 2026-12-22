@@ -369,6 +369,39 @@ prompt, and the orchestrator forwards that value to every
 (`templates/relay/agents/orchestrator.md`); the lite profile is a config
 overlay (`RELAY_LITE_*`), not a second agent.
 
+### Post-run cleanup
+
+After a run stops, a dedicated role, `role-relay-cleanup`, tidies the commit
+history the run produced. The orchestrator dispatches it once per run, after
+the final-suite verification and cost report and before `SubagentHandback`,
+unless the stop reason is `fatal_context`. It has a 10-minute budget. The
+contract lives in `templates/relay/agents/orchestrator.md` § `Post-cleanup pass`
+and `templates/relay/skills/role-relay-cleanup/SKILL.md`; this section does not
+restate it.
+
+**Config.** The project sets `<cleanup_mode>` in `project.md` under
+`## Post-run cleanup`. Values: `off`, `dry-run`, `apply`. When the key is
+absent the mode is `dry-run`.
+
+- **`off`** — the orchestrator logs `CLEANUP skipped mode=off` and does not
+  dispatch the role.
+- **`dry-run`** (default) — the role proposes a squash plan that groups the
+  run's cycle commits by affinity (feat+test, fix+follow-up, revert+reland).
+  It writes the plan to `tracker.md` under `## Cleanup — <run_id>` and
+  summarises it in `run.log`. It makes no git mutation.
+- **`apply`** — the role creates a safety branch `relay-backup-<run_id>` at the
+  pre-cleanup HEAD, then rewrites history on the working branch. It refuses to
+  run on `main`, `master` or `trunk`, and it refuses to touch any commit that
+  is already pushed. The final JSON `cleanup` field reports `status`,
+  `backup_branch`, `commits_before` and `commits_after`.
+
+**Installer wiring.** `setup.sh --relay` ships
+`~/.claude/skills/role-relay-cleanup/SKILL.md` alongside the other six role
+skills. `RELAY_ROLES` holds the bare name `relay-cleanup`.
+
+**Flipping to apply.** Review several dry-run plans first. When they look
+right, set `<cleanup_mode>` to `apply` in `project.md`.
+
 ---
 
 ## Roadmap
