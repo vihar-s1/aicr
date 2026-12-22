@@ -5,7 +5,7 @@
 #   ./setup.sh --self [DIR]   same as --init, then overlay self/* on top of .ai/
 #                             (used to regenerate aicr's own dog-food; DIR
 #                             defaults to the aicr repo itself)
-#   ./setup.sh --relay [DIR]   install relay orchestrator + role skills into ~/.claude/
+#   ./setup.sh --relay [DIR]  install relay orchestrator + role skills into ~/.claude/
 #   ./setup.sh --tools        install token-optimization tooling for Claude Code
 #   ./setup.sh --target <claude|codex|qwen|dsh>  which assistant to target (default: claude)
 #   ./setup.sh --help         this message
