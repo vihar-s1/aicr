@@ -237,11 +237,15 @@ if [ "$MODE" = relay ]; then
   mkdir -p "$AGENTS_DIR" || { fail "cannot create $AGENTS_DIR"; exit 1; }
   TMP_ORCH=$(mktemp "$AGENTS_DIR/.orch.XXXXXX") || { fail "mktemp failed in $AGENTS_DIR"; exit 1; }
   while IFS= read -r line || [ -n "$line" ]; do
+    line="${line//__CLAUDE_CONFIG_DIR__/$CCDIR}"
     if [ "$line" = "model: $PLACEHOLDER" ]; then line="model: $m"; fi
     printf '%s\n' "$line"
   done < "$ORCH_SRC" > "$TMP_ORCH"
   if grep -q "$PLACEHOLDER" "$TMP_ORCH"; then
     fail "placeholder still present after render"; exit 1
+  fi
+  if grep -qF '__CLAUDE_CONFIG_DIR__' "$TMP_ORCH"; then
+    fail "CLAUDE_CONFIG_DIR placeholder still present after render"; exit 1
   fi
   if ! sed -n '1,10p' "$TMP_ORCH" | grep -qxF "model: $m"; then
     fail "model line not found in rendered frontmatter"; exit 1

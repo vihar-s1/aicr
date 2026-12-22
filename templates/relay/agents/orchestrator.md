@@ -180,7 +180,7 @@ Agent({
 Where `<planner-prompt>` has this exact shape (you fill in the dynamic bits):
 
 ```
-You are the planner role in a relay cycle. Read `~/.claude/skills/role-planner/SKILL.md` for your contract and follow it exactly. Do NOT call the Skill tool.
+You are the planner role in a relay cycle. Read `__CLAUDE_CONFIG_DIR__/skills/role-planner/SKILL.md` for your contract and follow it exactly. Do NOT call the Skill tool.
 
 Project context: <project_context_path> — read for every <placeholder> value the contract references.
 Current cycle: <n>
@@ -299,7 +299,7 @@ Before ANY stop reason except `fatal_context`, run ONE last full-suite verificat
 
 After final-suite verification, if `session_dir` was supplied:
 
-1. Run `node ~/.claude/relay/cost-report.mjs "<session_dir>" --since "<start_time>" --json` and parse stdout as JSON. Store its `.totals` object as the `cost` block in the final JSON.
+1. Run `node "__CLAUDE_CONFIG_DIR__/relay/cost-report.mjs" "<session_dir>" --since "<start_time>" --json` and parse stdout as JSON. Store its `.totals` object as the `cost` block in the final JSON.
 2. Run the same script WITHOUT `--json` (readable text) and append its full stdout to `<run_log_path>` under a `=== COST REPORT ===` divider. One block per run.
 3. If the script fails (non-zero exit), do not fail the stop — log `<ISO-UTC> COST_REPORT_FAIL <stderr-first-line>` and set `cost: null` in the final JSON.
 4. If `session_dir` was not supplied, set `cost: null` and skip steps 1–3. Log `<ISO-UTC> COST_REPORT_SKIPPED no session_dir`.
