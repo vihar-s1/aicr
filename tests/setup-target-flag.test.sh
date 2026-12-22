@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -uo pipefail
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+FAKE_HOME=$(mktemp -d)
+trap 'rm -rf "$FAKE_HOME"' EXIT
+export HOME="$FAKE_HOME"
+unset CLAUDE_CONFIG_DIR
+
+fail() { echo "FAIL $1"; exit 1; }
+
+# (a) help documents the flag
+"$ROOT/setup.sh" --help 2>&1 | grep -q -- '--target' || fail "a: --help lacks --target"
+
+# (b) unknown value
+D=$(mktemp -d)
+ERR=$("$ROOT/setup.sh" --init "$D" --target bogus 2>&1 >/dev/null </dev/null); RC=$?
+rm -rf "$D"
+[ "$RC" = 1 ] || fail "b: rc=$RC"
+grep -q 'unknown --target' <<<"$ERR" || fail "b: stderr lacks 'unknown --target'"
+
+# (c) unimplemented targets
+for t in codex qwen dsh; do
+  D=$(mktemp -d)
+  ERR=$("$ROOT/setup.sh" --init "$D" --target "$t" 2>&1 >/dev/null </dev/null); RC=$?
+  rm -rf "$D"
+  [ "$RC" = 1 ] || fail "c($t): rc=$RC"
+  grep -q 'not yet implemented' <<<"$ERR" || fail "c($t): stderr lacks 'not yet implemented'"
+done
+
+# (d) explicit claude
+D=$(mktemp -d)
+OUT=$("$ROOT/setup.sh" --init "$D" --target claude 2>/dev/null </dev/null); RC=$?
+rm -rf "$D"
+[ "$RC" = 0 ] || fail "d: rc=$RC"
+grep -qF '[aicr] target=claude' <<<"$OUT" || fail "d: stdout lacks target=claude"
+
+# (e) default
+D=$(mktemp -d)
+OUT=$("$ROOT/setup.sh" --init "$D" 2>/dev/null </dev/null); RC=$?
+rm -rf "$D"
+[ "$RC" = 0 ] || fail "e: rc=$RC"
+grep -qF '[aicr] target=claude' <<<"$OUT" || fail "e: stdout lacks target=claude"
+
+# (f) bare invocation: usage only, no target diagnostic
+OUT=$("$ROOT/setup.sh" 2>/dev/null </dev/null); RC=$?
+[ "$RC" = 0 ] || fail "f: rc=$RC"
+grep -qF '[aicr] target=' <<<"$OUT" && fail "f: stdout has target diagnostic"
+
+# (g) validation precedes MODE guard
+ERR=$("$ROOT/setup.sh" --target bogus 2>&1 >/dev/null </dev/null); RC=$?
+[ "$RC" = 1 ] || fail "g: rc=$RC"
+grep -q 'unknown --target' <<<"$ERR" || fail "g: stderr lacks 'unknown --target'"
+
+echo "tests/setup-target-flag: all assertions passed"

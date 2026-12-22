@@ -7,6 +7,7 @@
 #                             defaults to the aicr repo itself)
 #   ./setup.sh --relay [DIR]   install relay orchestrator + role skills into ~/.claude/
 #   ./setup.sh --tools        install token-optimization tooling for Claude Code
+#   ./setup.sh --target <claude|codex|qwen|dsh>  which assistant to target (default: claude)
 #   ./setup.sh --help         this message
 #
 # All modes are idempotent. --tools backs up ~/.claude/settings.json before
@@ -18,6 +19,7 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SETTINGS="$HOME/.claude/settings.json"
 
 MODE=""
+TARGET_AI="claude"
 TARGET="."
 SKIP_HEADROOM=false
 SKIP_RTK=false
@@ -37,8 +39,11 @@ fail() { echo -e "  ${RED}✗${RESET} $1"; FAIL=$((FAIL+1)); }
 info() { echo -e "  ${YELLOW}→${RESET} $1"; }
 
 usage() {
-  sed -n '2,11p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+  sed -n '2,12p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
   cat <<'EOF'
+
+Options:
+  --target {claude|codex|qwen|dsh}  which assistant to target (default: claude)
 
 Options for --tools:
   --compression {rtk|headroom|both|none}
@@ -68,6 +73,9 @@ while [ $# -gt 0 ]; do
     --compression)
       [ $# -ge 2 ] && [[ "$2" != --* ]] || { printf '%s\n' '--compression requires a value' >&2; exit 1; }
       COMPRESSION="$2"; COMPRESSION_EXPLICIT=true; shift 2; continue ;;
+    --target)
+      [ $# -ge 2 ] || { echo '--target requires a value' >&2; exit 1; }
+      TARGET_AI="$2"; shift 2; continue ;;
     --yes|-y)      ASSUME_YES=true ;;
     --help|-h)     usage; exit 0 ;;
     *)             echo "Unknown argument: $1" >&2; usage; exit 1 ;;
@@ -75,7 +83,18 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+case "$TARGET_AI" in
+  claude) : ;;
+  codex|qwen|dsh)
+    echo "[aicr] target '$TARGET_AI' not yet implemented — tracked as #11b/c/d" >&2
+    exit 1 ;;
+  *)
+    echo "[aicr] unknown --target: '$TARGET_AI' (expected claude|codex|qwen|dsh)" >&2
+    exit 1 ;;
+esac
+
 [ -z "$MODE" ] && { usage; exit 0; }
+echo "[aicr] target=$TARGET_AI"
 
 if [ -z "$COMPRESSION" ]; then
   if $SKIP_HEADROOM; then
