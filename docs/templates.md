@@ -137,3 +137,25 @@ missing input file exits 2.
 two inputs. The output is gitignored, `--check` behaves identically, and the
 exit codes match `emit-cursor.sh`. Both emitters share the scaffolding in
 `bin/emit-common.sh`, which they source.
+
+## Config merge helpers
+
+Two helpers let an installer change a user's existing config without clobbering
+it. Both are idempotent, never delete existing content, and take `--check`
+(exit 1 when a change is pending, no write) so they work in dry runs.
+
+`bin/jq-merge.sh --target <file> [--source <file>]` deep-merges a JSON object
+(from `--source`, or stdin) into the target. Objects merge recursively; arrays
+are replaced, not concatenated, so the source list wins. A missing target is
+created as `{}`. Output is `jq .` formatted, so a second run changes nothing.
+Both top levels must be objects (exit 4 otherwise); exit 3 means jq is absent.
+
+`bin/append-toml.sh --target <file> [--section <name>] [--key <k> --value <v>]`
+ensures a `[name]` header and/or a `k = v` line exists. It matches the header
+line exactly (`[a.b]` is not `[a]`) and a key only when the line starts with
+`k =` (`model` is not `model_fast`). The value is written verbatim, so quote
+strings yourself. Exit 4 means neither a section nor a key was given.
+
+Non-goals: neither script removes or edits existing entries, parses full TOML
+(comments, inline tables and multi-line values are left alone), or merges
+non-JSON formats. Run either with `--help` for flags and exit codes.
