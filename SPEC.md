@@ -414,3 +414,5 @@ editing `.ai/`, same as `sync-settings.sh`. `validate.sh --check` (shipped) veri
 generated files are current. `.ai/` stays the single source of truth; the
 emitted files are build artifacts and should be gitignored or regenerated in
 CI, not hand-edited.
+
+**NB4a — compression stacking selector (shipped).** `setup.sh --tools --compression {rtk|headroom|both|none}` chooses which compression layers install; default `both` preserves prior behavior, `--no-headroom` is a deprecated alias for `rtk`. Stacking trade-offs are in `docs/token-optimization.md#stacking`. Runtime coordination, savings measurement and a validator check for stacked config are follow-ups.

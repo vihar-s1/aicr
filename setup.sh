@@ -20,6 +20,9 @@ SETTINGS="$HOME/.claude/settings.json"
 MODE=""
 TARGET="."
 SKIP_HEADROOM=false
+SKIP_RTK=false
+COMPRESSION=""
+COMPRESSION_EXPLICIT=false
 ASSUME_YES=false
 
 PASS=0; FAIL=0; SKIP=0
@@ -38,7 +41,9 @@ usage() {
   cat <<'EOF'
 
 Options for --tools:
-  --no-headroom   skip Headroom (use if the Python environment is managed)
+  --compression {rtk|headroom|both|none}
+                  inbound-compression layer; both can double-trim (default: both)
+  --no-headroom   deprecated; use --compression rtk
   --yes           don't prompt before running third-party install scripts
 
 What --tools installs, and how each one activates:
@@ -59,7 +64,10 @@ while [ $# -gt 0 ]; do
     --self)        MODE=self; TARGET="$REPO"; [ $# -gt 1 ] && [[ "$2" != --* ]] && { TARGET="$2"; shift; } ;;
     --relay)       MODE=relay; [ $# -gt 1 ] && [[ "$2" != --* ]] && { TARGET="$2"; shift; } ;;
     --tools)       MODE=tools ;;
-    --no-headroom) SKIP_HEADROOM=true ;;
+    --no-headroom) SKIP_HEADROOM=true; COMPRESSION_EXPLICIT=true ;;
+    --compression)
+      [ $# -ge 2 ] && [[ "$2" != --* ]] || { printf '%s\n' '--compression requires a value' >&2; exit 1; }
+      COMPRESSION="$2"; COMPRESSION_EXPLICIT=true; shift 2; continue ;;
     --yes|-y)      ASSUME_YES=true ;;
     --help|-h)     usage; exit 0 ;;
     *)             echo "Unknown argument: $1" >&2; usage; exit 1 ;;
@@ -68,6 +76,26 @@ while [ $# -gt 0 ]; do
 done
 
 [ -z "$MODE" ] && { usage; exit 0; }
+
+if [ -z "$COMPRESSION" ]; then
+  if $SKIP_HEADROOM; then
+    COMPRESSION=rtk
+    echo "[aicr] --no-headroom is deprecated; use --compression rtk" >&2
+  else
+    COMPRESSION=both
+  fi
+fi
+case "$COMPRESSION" in
+  rtk)      SKIP_HEADROOM=true;  SKIP_RTK=false ;;
+  headroom) SKIP_HEADROOM=false; SKIP_RTK=true ;;
+  both)     SKIP_HEADROOM=false; SKIP_RTK=false ;;
+  none)     SKIP_HEADROOM=true;  SKIP_RTK=true ;;
+  *)        echo "Invalid --compression value: '$COMPRESSION' (expected rtk|headroom|both|none)" >&2; exit 1 ;;
+esac
+
+if [ "$MODE" = relay ] && [ "$COMPRESSION_EXPLICIT" = true ]; then
+  echo "[aicr] --compression / --no-headroom has no effect in --relay mode (compression wiring only applies to --init/--self); ignoring" >&2
+fi
 
 confirm() {
   $ASSUME_YES && return 0
@@ -470,21 +498,25 @@ run_remote_installer() {
 }
 
 step "RTK — CLI output compression"
-if command -v rtk >/dev/null 2>&1; then
-  info "rtk $(rtk --version 2>/dev/null | head -1) present"
+if $SKIP_RTK; then
+  skip "RTK skipped (--compression=$COMPRESSION)"
 else
-  if command -v brew >/dev/null 2>&1; then
-    brew install rtk-ai/tap/rtk 2>&1 | grep -E "^(==>|Error)" || true
+  if command -v rtk >/dev/null 2>&1; then
+    info "rtk $(rtk --version 2>/dev/null | head -1) present"
   else
-    fail "RTK installs via Homebrew, which was not found. See docs/token-optimization.md."
+    if command -v brew >/dev/null 2>&1; then
+      brew install rtk-ai/tap/rtk 2>&1 | grep -E "^(==>|Error)" || true
+    else
+      fail "RTK installs via Homebrew, which was not found. See docs/token-optimization.md."
+    fi
   fi
-fi
-if command -v rtk >/dev/null 2>&1; then
-  if [ -f "$SETTINGS" ] && grep -q '"rtk' "$SETTINGS"; then
-    skip "RTK hook already in settings.json"
-  else
-    backup_settings
-    if rtk init -g; then ok "RTK hook added"; verify_settings; else fail "rtk init -g failed"; fi
+  if command -v rtk >/dev/null 2>&1; then
+    if [ -f "$SETTINGS" ] && grep -q '"rtk' "$SETTINGS"; then
+      skip "RTK hook already in settings.json"
+    else
+      backup_settings
+      if rtk init -g; then ok "RTK hook added"; verify_settings; else fail "rtk init -g failed"; fi
+    fi
   fi
 fi
 
@@ -510,7 +542,7 @@ fi
 
 step "Headroom — context compression proxy"
 if $SKIP_HEADROOM; then
-  skip "Headroom skipped (--no-headroom)"
+  skip "Headroom skipped (--compression=$COMPRESSION)"
 elif command -v headroom >/dev/null 2>&1; then
   info "headroom already present"
 else
@@ -520,7 +552,7 @@ else
   elif pip install "headroom-ai[all]" --quiet 2>/dev/null; then
     ok "headroom-ai installed via pip"
   else
-    fail "pip refused (likely PEP 668). Install pipx, or re-run with --no-headroom."
+    fail "pip refused (likely PEP 668). Install pipx, or re-run with --compression rtk."
     SKIP_HEADROOM=true
   fi
 fi

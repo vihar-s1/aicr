@@ -74,6 +74,26 @@ blog posts but are not settings keys — `ignorePatterns` appears in the binary
 only as an unrelated internal identifier. To exclude files, use the hook in
 [hooks.md](hooks.md).
 
+## Stacking
+
+Two layers act on tool output and request size, at different points:
+
+- **RTK** runs as a PreToolUse hook on Bash and shrinks command output before it enters context.
+- **Headroom** wraps the `claude` binary and compresses the request payload before it reaches the API.
+- The layers compose, but Headroom may re-compress tool output RTK already shrank. Vendor savings claims assume one layer, not two; expect less than the sum.
+- **Caveman** shapes assistant output and composes safely with either.
+
+`setup.sh --tools --compression {rtk|headroom|both|none}` selects the layers:
+
+| Value | Installs | Use when |
+|---|---|---|
+| `both` (default) | RTK + Headroom | keeps current behavior |
+| `rtk` | RTK only | conservative one-layer choice |
+| `headroom` | Headroom only | proxy-only |
+| `none` | neither | opt out entirely |
+
+`--no-headroom` is a deprecated alias for `--compression rtk`. Runtime coordination between the layers and measuring real combined savings are follow-ups (NB4b, NB4c).
+
 ## Picking a fix
 
 | Symptom | Fix |

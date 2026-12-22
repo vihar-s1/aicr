@@ -18,6 +18,7 @@ model heavier than the task needs.
 ./validate.sh --measure ../your-project  # what the always-loaded files cost
 ./validate.sh --check ../your-project    # emitted Cursor/Copilot files still match .ai/
 ./setup.sh --relay ../your-project     # install the autonomous relay orchestrator (optional)
+./setup.sh --tools --compression rtk|headroom|both|none  # token tooling (see docs/token-optimization.md)
 ```
 
 Then fill in `.ai/CLAUDE.md` and set the model tiers in `.ai/config`.
