@@ -187,7 +187,7 @@ fi
 # ── Mode: --relay ─────────────────────────────────────────────────────────────
 
 if [ "$MODE" = relay ]; then
-  RELAY_ROLES=(planner plan-reviewer coder code-reviewer qa committer)
+  RELAY_ROLES=(planner plan-reviewer coder code-reviewer qa committer relay-cleanup)
   ORCH_SRC="$REPO/templates/relay/agents/orchestrator.md"
   CCDIR="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
   CCDIR="${CCDIR%/}"

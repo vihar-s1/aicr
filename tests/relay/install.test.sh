@@ -9,7 +9,7 @@ REAL_ORCH="$REAL_HOME/.claude/agents/relay-orchestrator.md"
 real_sig() { [ -f "$REAL_ORCH" ] && { stat -f '%m' "$REAL_ORCH" 2>/dev/null || stat -c '%Y' "$REAL_ORCH"; cksum < "$REAL_ORCH"; } || echo absent; }
 REAL_BEFORE=$(real_sig)
 
-ROLES="planner plan-reviewer coder code-reviewer qa committer"
+ROLES="planner plan-reviewer coder code-reviewer qa committer relay-cleanup"
 WORK=$(mktemp -d)
 MOVED_TPL=""
 restore_tpl() { [ -n "$MOVED_TPL" ] && [ -f "$MOVED_TPL.hidden" ] && mv "$MOVED_TPL.hidden" "$MOVED_TPL"; MOVED_TPL=""; }
