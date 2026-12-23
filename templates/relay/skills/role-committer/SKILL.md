@@ -64,6 +64,22 @@ Update `<tracker_path>` in this order:
 
 ## Output contract
 
-Return `{ committed: boolean, sha?: string, blockedBy?: "typecheck"|"build"|"test"|"secret"|"nothing-to-commit", note?: "..." }`.
+```
+{
+  status: "ok" | "skipped" | "failed",   // REQUIRED — relay driver reads this
+  committed: boolean,                     // back-compat; derivable from status
+  sha?: string,                           // present when status == "ok"
+  blockedBy?: "typecheck" | "build" | "test" | "secret" | "nothing-to-commit",
+  note?: string
+}
+```
+
+`status` is the authoritative field. Mapping:
+
+- `status == "ok"` when `committed == true` and no blocker.
+- `status == "skipped"` when `blockedBy == "nothing-to-commit"`.
+- `status == "failed"` when `blockedBy` is `"typecheck" | "build" | "test" | "secret"`.
+- Driver note: relay.sh exits 16 (`COMMITTER_FAIL missing_status`) if `.status` is absent, empty, or non-string.
+- Driver note: relay.sh treats any `status != "ok"` as `ROLE_FAIL` + `CYCLE_END failed`, so `"skipped"` is NOT benign under the script driver — it is a failed cycle.
 
 `note` is required when `blockedBy == "test"` and the trigger was an infrastructure smell — it carries the file list and hypothesis forward to the next planner cycle.
