@@ -368,6 +368,21 @@ The `<driver>` key in `project.md` picks `llm` (default) or `script`. This is Ph
 
 The script driver validates `--hours` on entry: it must match `^[0-9]+(\.[0-9]+)?$` AND fall in `(0, 168]` (one week). The driver exits 2 on violation with message `--hours must be a positive number <= 168 (e.g. 1 or 1.5): <v>`. Same validation applies to `RELAY_FAKE_NOW` when provided.
 
+relay.sh exit codes (mirrors the header in `templates/relay/bin/relay.sh`):
+
+| Code | Meaning |
+|------|---------|
+| 0 | run finished |
+| 2 | usage error / project.md unreadable / required placeholder missing |
+| 3 | jq not installed |
+| 7 | Phase (a) mock-only: no `RELAY_MOCK_DIR` set |
+| 9 | invalid role name |
+| 10 | fixture missing or not valid JSON (role failure) |
+| 11 | cleanup role JSON lacks `.status` (CLEANUP_FAIL missing_status) |
+| 12 | planner role JSON lacks `planner_done:true` AND non-empty `.feature` (PLANNER_FAIL missing_plan_fields) |
+
+Note: route-tier.sh also uses exit 7 for an unrelated error; relay.sh never calls route-tier.sh yet, so the overlap is scoped to Phase (a).
+
 ### Activating the lite profile
 
 The orchestrator reads `AICR_RELAY_PROFILE` from its launch prompt, not from an
