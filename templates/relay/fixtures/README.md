@@ -11,3 +11,7 @@ Exit 11: the cleanup role returned JSON without a non-empty string `.status` (`C
 `planner-missing-both` (c1 planner JSON has neither `planner_done` nor a non-empty `.feature`) exercises the planner guard: `relay.sh` logs `ROLE_FAIL planner missing_plan_fields`, prints nothing on stdout and exits 12.
 
 Exit 12: the planner role returned JSON with neither `planner_done:true` nor a non-empty string `.feature` (`PLANNER_FAIL missing_plan_fields`).
+
+`plan-reviewer-missing-verdict` (c1 plan_reviewer JSON is `{}`, no non-empty string `.verdict`) exercises the plan-reviewer guard: `relay.sh` logs `ROLE_FAIL plan_reviewer missing_verdict`, prints nothing on stdout and exits 13.
+
+Exit 13: the plan_reviewer role returned JSON without a non-empty string `.verdict` (`PLAN_REVIEWER_FAIL missing_verdict`).

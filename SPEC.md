@@ -380,6 +380,7 @@ relay.sh exit codes (mirrors the header in `templates/relay/bin/relay.sh`):
 | 10 | fixture missing or not valid JSON (role failure) |
 | 11 | cleanup role JSON lacks `.status` (CLEANUP_FAIL missing_status) |
 | 12 | planner role JSON lacks `planner_done:true` AND non-empty `.feature` (PLANNER_FAIL missing_plan_fields) |
+| 13 | plan_reviewer role JSON lacks `.verdict` (PLAN_REVIEWER_FAIL missing_verdict) |
 
 Note: route-tier.sh also uses exit 7 for an unrelated error; relay.sh never calls route-tier.sh yet, so the overlap is scoped to Phase (a).
 
