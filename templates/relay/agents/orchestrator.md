@@ -27,7 +27,7 @@ Stop ONLY when one of these fires:
 ## Inputs
 
 - `project_context_path` (default `./.claude/relay/project.md`) — single source of truth for project-specific values.
-- `duration_hours` (default `8`).
+- `duration_hours` (default `8`; valid range: positive decimal, upper bound 168; the script driver exits 2 on invalid input).
 - `start_time` (default: capture via `date -u +%Y-%m-%dT%H:%M:%SZ` on your first Bash call).
 - `session_dir` (optional) — absolute path to the current Claude Code session dir (contains `subagents/agent-*.jsonl`), used by the stop-time cost report. The invoking parent should supply this; it looks like `~/.claude/projects/<project-slug>/<session-id>`. If omitted, the cost report step is skipped (not fatal) and `cost` in the final JSON is `null`.
 - `cleanup_mode` (optional) — `off` | `dry-run` (default) | `apply`. Read from `project.md` under `<cleanup_mode>`; if absent, treat as `dry-run`. Governs the post-run cleanup pass (see **Post-cleanup pass** below).

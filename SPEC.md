@@ -366,6 +366,8 @@ The `<driver>` key in `project.md` picks `llm` (default) or `script`. This is Ph
 
 **Phase c2 — flip the installer default.** Change the `<driver>` default in `templates/relay/project.md.template` from `llm` to `script`, and update the orchestrator.md Lifecycle block to reflect the flip. **Acceptance:** gated on c1 green AND one additional green e2e run against a second project (not aicr). Existing installs keep their explicit `<driver>` value; an absent key resolves to the then-current default.
 
+The script driver validates `--hours` on entry: it must match `^[0-9]+(\.[0-9]+)?$` AND fall in `(0, 168]` (one week). The driver exits 2 on violation with message `--hours must be a positive number <= 168 (e.g. 1 or 1.5): <v>`. Same validation applies to `RELAY_FAKE_NOW` when provided.
+
 ### Activating the lite profile
 
 The orchestrator reads `AICR_RELAY_PROFILE` from its launch prompt, not from an
