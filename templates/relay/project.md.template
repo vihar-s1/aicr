@@ -107,6 +107,12 @@ Controls the post-run commit-squashing pass (see `role-relay-cleanup`). One of:
   proposed plan. Refuses on main/master/trunk or if the commits are already
   pushed.
 
+## Driver
+
+`<driver>` = `llm`
+
+Allowed values: `llm` (default — follow the LLM dispatch contract in orchestrator.md) or `script` (delegate the full run to `.ai/relay/bin/relay.sh`). Phase-b wiring; `script` is experimental and today requires `$RELAY_MOCK_DIR` + `jq` (no real LLM dispatch inside the script yet — see Phase c). Absent → `llm`.
+
 ## Secret patterns
 
 `<secret_patterns>` = `xoxp-[a-z]|xoxb-[a-z]|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{20,}`

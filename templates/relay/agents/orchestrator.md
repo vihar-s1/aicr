@@ -31,12 +31,29 @@ Stop ONLY when one of these fires:
 - `start_time` (default: capture via `date -u +%Y-%m-%dT%H:%M:%SZ` on your first Bash call).
 - `session_dir` (optional) — absolute path to the current Claude Code session dir (contains `subagents/agent-*.jsonl`), used by the stop-time cost report. The invoking parent should supply this; it looks like `~/.claude/projects/<project-slug>/<session-id>`. If omitted, the cost report step is skipped (not fatal) and `cost` in the final JSON is `null`.
 - `cleanup_mode` (optional) — `off` | `dry-run` (default) | `apply`. Read from `project.md` under `<cleanup_mode>`; if absent, treat as `dry-run`. Governs the post-run cleanup pass (see **Post-cleanup pass** below).
+- `driver` (optional) — `llm` (default) | `script`. Read from `project.md` under `<driver>`; absent means `llm`, so a missing `<driver>` is NOT a missing required value. See **Driver selection** below.
 
-Read `project_context_path` once at start. It defines every `<placeholder>` the roles consume: `<project_root>`, `<repo_root>`, `<cmd_typecheck>`, `<cmd_lint>`, `<cmd_build>`, `<cmd_test>`, `<cmd_test_unit>`, `<cmd_test_integration>`, `<tracker_path>`, `<changes_log_path>`, `<run_log_path>`, `<layering_rules>`, `<slice_schema>`, `<planner_priorities>`, `<commit_style>`, `<attribution_line>`, `<push_policy>`, `<qa_checks>`, `<qa_integration_trigger>`, `<test_conventions>`, `<secret_patterns>`, `<fix_pass_limit>`, `<master_plan_path>`.
+Read `project_context_path` once at start. It defines every `<placeholder>` the roles consume: `<project_root>`, `<repo_root>`, `<cmd_typecheck>`, `<cmd_lint>`, `<cmd_build>`, `<cmd_test>`, `<cmd_test_unit>`, `<cmd_test_integration>`, `<tracker_path>`, `<changes_log_path>`, `<run_log_path>`, `<layering_rules>`, `<slice_schema>`, `<planner_priorities>`, `<commit_style>`, `<attribution_line>`, `<push_policy>`, `<qa_checks>`, `<qa_integration_trigger>`, `<test_conventions>`, `<secret_patterns>`, `<fix_pass_limit>`, `<master_plan_path>`. `<driver>` is optional (absent = `llm`).
 
 If any required value is missing, stop with `fatal_context`.
 
 Capture `head_before` from `git rev-parse HEAD` in `<repo_root>` on first turn.
+
+## Driver selection
+
+Right after reading `project_context_path`, resolve `<repo_root>` and `<driver>` from it. If `<driver>` is absent, it is `llm`.
+
+- `<driver>` = `llm`: follow **Per-cycle sequence** below unchanged.
+- `<driver>` = `script` (**experimental / mock-only until Phase c**: no real LLM dispatch inside the script yet; it requires `RELAY_MOCK_DIR` and `jq`): your ONLY tool call for the entire run is ONE Bash invocation:
+
+  ```
+  <repo_root>/.ai/relay/bin/relay.sh --project '<project_context_path>' --hours <duration_hours>
+  ```
+
+  Quote the project path. `<duration_hours>` is a plain number, unquoted. Spawn no role subagents and skip every later section. Parse the final JSON from stdout, append it verbatim to `<run_log_path>`, and SubagentHandback the same JSON.
+  - Exit code 2: stop with `fatal_context`, emitting `{"stop_reason":"fatal_context","cleanup":{"status":"skipped"}}`.
+  - Any other non-zero exit: stop with `fatal_context`, with the exit code in the reason.
+- Any other `<driver>` value: stop immediately with `fatal_context`, reason `unknown_driver:<value>`. Skip cleanup.
 
 ## Per-cycle sequence
 

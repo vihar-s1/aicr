@@ -202,6 +202,24 @@ for e in .ai/relay/run.log .ai/relay/CHANGES.md; do
   assert_eq "s-h: preexisting appended $e" 1 "$(grep -Fxc "$e" "$PROJ/.gitignore")"
 done
 
+# r. relay.sh driver install
+new_env
+relay "$PROJ"
+RS="$PROJ/.ai/relay/bin/relay.sh"
+assert_eq "r-a: relay.sh exists" 1 "$([ -f "$RS" ] && echo 1 || echo 0)"
+assert_eq "r-a: relay.sh executable" 1 "$([ -x "$RS" ] && echo 1 || echo 0)"
+cmp -s templates/relay/bin/relay.sh "$RS"; assert_eq "r-a: matches template" 0 "$?"
+relay "$PROJ"
+assert_eq "r-b: rerun exit 0" 0 "$RC"
+cmp -s templates/relay/bin/relay.sh "$RS"; assert_eq "r-b: still matches" 0 "$?"
+assert_eq "r-b: no bak" 0 "$(find "$PROJ/.ai/relay/bin" -name '*.bak*' | wc -l | tr -d ' ')"
+echo "# drift" >> "$RS"
+relay "$PROJ"
+assert_eq "r-c: exit 0" 0 "$RC"
+assert_eq "r-c: bak created" 1 "$(find "$PROJ/.ai/relay/bin" -name 'relay.sh.bak.*' | wc -l | tr -d ' ')"
+cmp -s templates/relay/bin/relay.sh "$RS"; assert_eq "r-c: restored" 0 "$?"
+assert_eq "r-c: executable" 1 "$([ -x "$RS" ] && echo 1 || echo 0)"
+
 # i. real HOME untouched
 export HOME="$REAL_HOME"
 assert_eq "i: real HOME orchestrator unchanged" "$REAL_BEFORE" "$(real_sig)"

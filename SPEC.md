@@ -358,6 +358,10 @@ project's planning docs.
   lands. Project scaffold files (project.md, tracker.md) are only created when
   absent, never overwritten.
 
+### Driver selection
+
+The `<driver>` key in `project.md` picks `llm` (default) or `script`. This is Phase-b wiring. Existing installs that lack the key default to `llm`, so no action is needed. `script` delegates the run to `.ai/relay/bin/relay.sh` and is experimental and mock-only pending Phase c.
+
 ### Activating the lite profile
 
 The orchestrator reads `AICR_RELAY_PROFILE` from its launch prompt, not from an

@@ -292,7 +292,7 @@ if [ "$MODE" = relay ]; then
   for src in "${srcs[@]}"; do
     [ -f "$src" ] || { fail "missing template: $src"; missing=1; }
   done
-  for src in "$REPO/templates/relay/project.md.template" "$REPO/templates/relay/tracker.md.template"; do
+  for src in "$REPO/templates/relay/project.md.template" "$REPO/templates/relay/tracker.md.template" "$REPO/templates/relay/bin/relay.sh"; do
     [ -f "$src" ] || { fail "missing template: $src"; missing=1; }
   done
   [ "$missing" -eq 0 ] || exit 1
@@ -420,6 +420,18 @@ if [ "$MODE" = relay ]; then
         fail "scaffold produced stale/empty $dest"
       fi
     done
+    mkdir -p "$RELAY_DIR/bin"
+    rsrc="$REPO/templates/relay/bin/relay.sh"; rdst="$RELAY_DIR/bin/relay.sh"
+    if [ -e "$rdst" ] && cmp -s "$rsrc" "$rdst"; then
+      skip "$rdst up to date"
+    else
+      if [ -e "$rdst" ]; then
+        rbak=$(bak_path "$rdst")
+        if cp "$rdst" "$rbak"; then info "backed up to $rbak"; else fail "cannot back up $rdst"; fi
+      fi
+      if cp "$rsrc" "$rdst"; then ok "installed $rdst"; else fail "cannot write $rdst"; fi
+    fi
+    chmod +x "$rdst" || fail "cannot chmod $rdst"
     GI="$T/.gitignore"
     for entry in .ai/relay/run.log .ai/relay/CHANGES.md; do
       if [ -f "$GI" ] && grep -Fqx "$entry" "$GI"; then
