@@ -18,15 +18,6 @@ rm -rf "$D"
 [ "$RC" = 1 ] || fail "b: rc=$RC"
 grep -q 'unknown --target' <<<"$ERR" || fail "b: stderr lacks 'unknown --target'"
 
-# (c) unimplemented targets
-for t in dsh; do
-  D=$(mktemp -d)
-  ERR=$("$ROOT/setup.sh" --init "$D" --target "$t" 2>&1 >/dev/null </dev/null); RC=$?
-  rm -rf "$D"
-  [ "$RC" = 1 ] || fail "c($t): rc=$RC"
-  grep -q 'not yet implemented' <<<"$ERR" || fail "c($t): stderr lacks 'not yet implemented'"
-done
-
 # (d) explicit claude
 D=$(mktemp -d)
 OUT=$("$ROOT/setup.sh" --init "$D" --target claude 2>/dev/null </dev/null); RC=$?
@@ -76,6 +67,21 @@ grep -qF '[aicr] target=qwen' <<<"$OUT" || fail "i: output lacks target=qwen"
 [ ! -e "$D/CLAUDE.md" ] && [ ! -L "$D/CLAUDE.md" ] || fail "i: CLAUDE.md exists"
 [ ! -e "$D/AGENTS.md" ] && [ ! -L "$D/AGENTS.md" ] || fail "i: AGENTS.md exists"
 [ ! -e "$D/.claude" ] || fail "i: .claude/ exists"
+rm -rf "$D"
+
+# (j) dsh install: DSH.md symlink, no CLAUDE.md/AGENTS.md/QWEN.md, no .claude/, idempotent
+D=$(mktemp -d)
+ERR=$("$ROOT/setup.sh" --init "$D" --target dsh 2>&1 >/dev/null </dev/null); RC=$?
+[ "$RC" = 0 ] || fail "j: rc=$RC"
+OUT=$("$ROOT/setup.sh" --init "$D" --target dsh 2>&1 </dev/null); RC=$?
+[ "$RC" = 0 ] || fail "j: second run rc=$RC"
+grep -qF '[aicr] target=dsh' <<<"$OUT" || fail "j: output lacks target=dsh"
+[ -L "$D/DSH.md" ] || fail "j: DSH.md not a symlink"
+[ "$(readlink "$D/DSH.md")" = ".ai/CLAUDE.md" ] || fail "j: DSH.md wrong target"
+[ ! -e "$D/CLAUDE.md" ] && [ ! -L "$D/CLAUDE.md" ] || fail "j: CLAUDE.md exists"
+[ ! -e "$D/AGENTS.md" ] && [ ! -L "$D/AGENTS.md" ] || fail "j: AGENTS.md exists"
+[ ! -e "$D/QWEN.md" ] && [ ! -L "$D/QWEN.md" ] || fail "j: QWEN.md exists"
+[ ! -e "$D/.claude" ] || fail "j: .claude/ exists"
 rm -rf "$D"
 
 echo "tests/setup-target-flag: all assertions passed"
