@@ -5,6 +5,8 @@
 *.key
 secrets/
 .env
+# setup.sh/relay.sh backup files
+*.bak.*
 
 # aicr dog-food — .ai/ is a build artifact composed by
 # `./setup.sh --self .` from templates/ and an optional local self/
