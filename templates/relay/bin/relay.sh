@@ -32,6 +32,7 @@
 #   13  plan_reviewer role JSON lacks .verdict (PLAN_REVIEWER_FAIL missing_verdict)
 #   14  code_reviewer role JSON lacks .verdict (CODE_REVIEWER_FAIL missing_verdict)
 #   15  qa role JSON lacks .status (QA_FAIL missing_status)
+#   16  committer role JSON lacks .status (COMMITTER_FAIL missing_status)
 #
 # Environment:
 #   RELAY_MOCK_DIR   directory of fixtures; enables mock dispatch.
@@ -272,6 +273,11 @@ run_cycle() {
       append_run_log "$cycle" ROLE_FAIL qa missing_status
       append_run_log "$cycle" CYCLE_END failed
       die 15 "QA_FAIL missing_status"
+    fi
+    if [ "$role" = "committer" ] && ! printf '%s' "$ROLE_OUT" | jq -e 'has("status") and (.status|type=="string") and (.status|length>0)' >/dev/null 2>&1; then
+      append_run_log "$cycle" ROLE_FAIL committer missing_status
+      append_run_log "$cycle" CYCLE_END failed
+      die 16 "COMMITTER_FAIL missing_status"
     fi
     if role_ok "$role" "$ROLE_OUT"; then
       append_run_log "$cycle" ROLE_END "$role" ok

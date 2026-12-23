@@ -23,3 +23,7 @@ Exit 14: the code_reviewer role returned JSON without a non-empty string `.verdi
 `qa-missing-status` (c1 qa JSON is `{}`, no non-empty string `.status`) exercises the qa guard: `relay.sh` logs `ROLE_FAIL qa missing_status`, prints nothing on stdout and exits 15.
 
 Exit 15: the qa role returned JSON without a non-empty string `.status` (`QA_FAIL missing_status`).
+
+`committer-missing-status` (c1 committer JSON is `{}`, no non-empty string `.status`) exercises the committer guard: `relay.sh` logs `ROLE_FAIL committer missing_status`, prints nothing on stdout and exits 16.
+
+Exit 16: the committer role returned JSON without a non-empty string `.status` (`COMMITTER_FAIL missing_status`).

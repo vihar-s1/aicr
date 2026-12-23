@@ -383,6 +383,7 @@ relay.sh exit codes (mirrors the header in `templates/relay/bin/relay.sh`):
 | 13 | plan_reviewer role JSON lacks `.verdict` (PLAN_REVIEWER_FAIL missing_verdict) |
 | 14 | code_reviewer role JSON lacks `.verdict` (CODE_REVIEWER_FAIL missing_verdict) |
 | 15 | qa role JSON lacks `.status` (QA_FAIL missing_status) |
+| 16 | committer role JSON lacks `.status` (COMMITTER_FAIL missing_status) |
 
 Note: route-tier.sh also uses exit 7 for an unrelated error; relay.sh never calls route-tier.sh yet, so the overlap is scoped to Phase (a).
 
