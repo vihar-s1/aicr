@@ -84,8 +84,8 @@ while [ $# -gt 0 ]; do
 done
 
 case "$TARGET_AI" in
-  claude) : ;;
-  codex|qwen|dsh)
+  claude|codex) : ;;
+  qwen|dsh)
     echo "[aicr] target '$TARGET_AI' not yet implemented — tracked as #11b/c/d" >&2
     exit 1 ;;
   *)
@@ -169,17 +169,28 @@ if [ "$MODE" = init ] || [ "$MODE" = self ]; then
     fi
   fi
 
-  step "CLAUDE.md symlink"
-  if [ -e "$TARGET/CLAUDE.md" ] || [ -L "$TARGET/CLAUDE.md" ]; then
-    skip "CLAUDE.md already at project root"
+  if [ "$TARGET_AI" = codex ]; then
+    LINK_NAME=AGENTS.md
   else
-    ( cd "$TARGET" && ln -s .ai/CLAUDE.md CLAUDE.md )
-    ok "CLAUDE.md -> .ai/CLAUDE.md"
+    LINK_NAME=CLAUDE.md
+  fi
+  step "$LINK_NAME symlink"
+  if [ -e "$TARGET/$LINK_NAME" ] || [ -L "$TARGET/$LINK_NAME" ]; then
+    skip "$LINK_NAME already at project root"
+  else
+    ( cd "$TARGET" && ln -s .ai/CLAUDE.md "$LINK_NAME" )
+    ok "$LINK_NAME -> .ai/CLAUDE.md"
   fi
 
   step "Hook wiring"
-  mkdir -p "$TARGET/.claude"
-  if [ -f "$TARGET/.claude/settings.json" ] && grep -q "exclude-guard" "$TARGET/.claude/settings.json"; then
+  if [ "$TARGET_AI" = codex ]; then
+    info "[aicr] codex has no PreToolUse/PostToolUse hooks; .ai/hooks/ copied but inert"
+  else
+    mkdir -p "$TARGET/.claude"
+  fi
+  if [ "$TARGET_AI" = codex ]; then
+    :
+  elif [ -f "$TARGET/.claude/settings.json" ] && grep -q "exclude-guard" "$TARGET/.claude/settings.json"; then
     skip "hooks already wired in .claude/settings.json"
   elif [ -f "$TARGET/.claude/settings.json" ]; then
     info "A .claude/settings.json already exists — merge these hooks in by hand:"

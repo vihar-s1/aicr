@@ -19,7 +19,7 @@ rm -rf "$D"
 grep -q 'unknown --target' <<<"$ERR" || fail "b: stderr lacks 'unknown --target'"
 
 # (c) unimplemented targets
-for t in codex qwen dsh; do
+for t in qwen dsh; do
   D=$(mktemp -d)
   ERR=$("$ROOT/setup.sh" --init "$D" --target "$t" 2>&1 >/dev/null </dev/null); RC=$?
   rm -rf "$D"
@@ -50,5 +50,18 @@ grep -qF '[aicr] target=' <<<"$OUT" && fail "f: stdout has target diagnostic"
 ERR=$("$ROOT/setup.sh" --target bogus 2>&1 >/dev/null </dev/null); RC=$?
 [ "$RC" = 1 ] || fail "g: rc=$RC"
 grep -q 'unknown --target' <<<"$ERR" || fail "g: stderr lacks 'unknown --target'"
+
+# (h) codex install: AGENTS.md symlink, no CLAUDE.md, no .claude/, idempotent
+D=$(mktemp -d)
+ERR=$("$ROOT/setup.sh" --init "$D" --target codex 2>&1 >/dev/null </dev/null); RC=$?
+[ "$RC" = 0 ] || fail "h: rc=$RC"
+OUT=$("$ROOT/setup.sh" --init "$D" --target codex 2>&1 </dev/null); RC=$?
+[ "$RC" = 0 ] || fail "h: second run rc=$RC"
+grep -qF '[aicr] target=codex' <<<"$OUT" || fail "h: output lacks target=codex"
+[ -L "$D/AGENTS.md" ] || fail "h: AGENTS.md not a symlink"
+[ "$(readlink "$D/AGENTS.md")" = ".ai/CLAUDE.md" ] || fail "h: AGENTS.md wrong target"
+[ ! -e "$D/CLAUDE.md" ] && [ ! -L "$D/CLAUDE.md" ] || fail "h: CLAUDE.md exists"
+[ ! -e "$D/.claude" ] || fail "h: .claude/ exists"
+rm -rf "$D"
 
 echo "tests/setup-target-flag: all assertions passed"
