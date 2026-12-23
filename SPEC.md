@@ -360,7 +360,11 @@ project's planning docs.
 
 ### Driver selection
 
-The `<driver>` key in `project.md` picks `llm` (default) or `script`. This is Phase-b wiring. Existing installs that lack the key default to `llm`, so no action is needed. `script` delegates the run to `.ai/relay/bin/relay.sh` and is experimental and mock-only pending Phase c.
+The `<driver>` key in `project.md` picks `llm` (default) or `script`. This is Phase-b wiring. Existing installs that lack the key default to `llm`, so no action is needed. `script` delegates the run to `.ai/relay/bin/relay.sh` and is experimental and mock-only pending Phase c1.
+
+**Phase c1 — real LLM dispatch in relay.sh.** relay.sh currently exits 7 when `RELAY_MOCK_DIR` is unset. The planned hook point is an `llm_dispatch` shell function invoked per role: it subprocesses the configured model runner, passes the role skill and inputs, and parses the JSON return. **Acceptance:** one green end-to-end relay run against aicr itself using `<driver>=script`. `<driver>=llm` remains the installer default; c1 does NOT flip the default.
+
+**Phase c2 — flip the installer default.** Change the `<driver>` default in `templates/relay/project.md.template` from `llm` to `script`, and update the orchestrator.md Lifecycle block to reflect the flip. **Acceptance:** gated on c1 green AND one additional green e2e run against a second project (not aicr). Existing installs keep their explicit `<driver>` value; an absent key resolves to the then-current default.
 
 ### Activating the lite profile
 

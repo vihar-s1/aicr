@@ -44,7 +44,7 @@ Capture `head_before` from `git rev-parse HEAD` in `<repo_root>` on first turn.
 Right after reading `project_context_path`, resolve `<repo_root>` and `<driver>` from it. If `<driver>` is absent, it is `llm`.
 
 - `<driver>` = `llm`: follow **Per-cycle sequence** below unchanged.
-- `<driver>` = `script` (**experimental / mock-only until Phase c**: no real LLM dispatch inside the script yet; it requires `RELAY_MOCK_DIR` and `jq`): your ONLY tool call for the entire run is ONE Bash invocation:
+- `<driver>` = `script` (**experimental / mock-only until Phase c1**: no real LLM dispatch inside the script yet; it requires `RELAY_MOCK_DIR` and `jq`): your ONLY tool call for the entire run is ONE Bash invocation:
 
   ```
   <repo_root>/.ai/relay/bin/relay.sh --project '<project_context_path>' --hours <duration_hours>
@@ -54,6 +54,10 @@ Right after reading `project_context_path`, resolve `<repo_root>` and `<driver>`
   - Exit code 2: stop with `fatal_context`, emitting `{"stop_reason":"fatal_context","cleanup":{"status":"skipped"}}`.
   - Any other non-zero exit: stop with `fatal_context`, with the exit code in the reason.
 - Any other `<driver>` value: stop immediately with `fatal_context`, reason `unknown_driver:<value>`. Skip cleanup.
+
+## Lifecycle and deprecation
+
+The `llm` driver (this file's dispatch loop) is the current default and remains fully supported. The long-term direction is `script` once relay.sh gains real LLM dispatch (Phase c1). A future release will flip the default (Phase c2). Prefer adding new orchestration behavior to `relay.sh` rather than extending this file. See SPEC.md § Driver selection for the c1/c2 acceptance gates.
 
 ## Per-cycle sequence
 
