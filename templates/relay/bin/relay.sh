@@ -84,6 +84,20 @@ now_unix() {
   fi
 }
 
+# validate_numeric_hours: DURATION_HOURS must be a positive decimal (1, 1.5; not .5 or 5.).
+validate_numeric_hours() {
+  local v="$DURATION_HOURS"
+  [[ $v =~ ^[0-9]+(\.[0-9]+)?$ ]] && awk -v h="$v" 'BEGIN{exit !(h+0>0)}' \
+    || die 2 "--hours must be a positive number (e.g. 1 or 1.5): $v"
+}
+
+# validate_fake_now: when set, RELAY_FAKE_NOW must be a non-negative integer (checked even without RELAY_MOCK_DIR).
+validate_fake_now() {
+  [ -n "${RELAY_FAKE_NOW:-}" ] || return 0
+  local v="$RELAY_FAKE_NOW"
+  [[ $v =~ ^[0-9]+$ ]] || die 2 "RELAY_FAKE_NOW must be a non-negative integer: $v"
+}
+
 now_iso() { date -u +%FT%TZ; }
 
 # append_run_log <cycle> <event> [args...]
@@ -289,6 +303,8 @@ main() {
     esac
   done
   command -v jq >/dev/null 2>&1 || die 3 "jq is required"
+  validate_numeric_hours
+  validate_fake_now
   load_project
   [ -n "${RELAY_MOCK_DIR:-}" ] || die 7 "LLM dispatch not implemented in Phase (a); set RELAY_MOCK_DIR"
 
