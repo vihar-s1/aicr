@@ -43,8 +43,9 @@ Be explicit in your output which direction you chose per item, and why in one li
 
 ## Output contract
 
-Return `{ filesChanged: string[], typecheck: "pass"|"fail", notes: string, deferred: string[] }`.
+Return `{ status: "ok" | "fail", filesChanged: string[], typecheck: "pass" | "fail", notes: string, deferred: string[] }`.
 
+- `status`: `"ok"` if typecheck passed and all plan + reviewer revisions were applied (including the fix-mode second pass); `"fail"` otherwise. REQUIRED — the orchestrator's `role_ok` treats a missing or non-`"ok"` status as a failed coder step.
 - `filesChanged`: repo-relative paths.
 - `deferred`: anything you deliberately left for a future cycle, so the planner can pick it up.
 
