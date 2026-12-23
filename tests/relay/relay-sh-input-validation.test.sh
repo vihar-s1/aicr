@@ -28,9 +28,15 @@ check "hours empty" 2 "$H" -- --hours ''
 check "hours -5" 2 "$H" -- --hours -5
 check "hours .5" 2 "$H" -- --hours .5
 check "hours 5." 2 "$H" -- --hours 5.
+check "hours 169" 2 "$H" -- --hours 169
+check "hours 1000" 2 "$H" -- --hours 1000
+check "hours 168.0001" 2 "$H" -- --hours 168.0001
+check "hours 99999999999999999999" 2 "$H" -- --hours 99999999999999999999
 
 # valid hours: passes validator, then hits exit 7 (no mock dir)
 check "hours 1.5 valid" 7 "not implemented" -- --hours 1.5
+check "hours 168 valid" 7 "not implemented" -- --hours 168
+check "hours 168.0 valid" 7 "not implemented" -- --hours 168.0
 case "$ERR" in *"--hours must be"*) m=yes ;; *) m=no ;; esac
 assert_eq "hours 1.5 no hours error" no "$m"
 

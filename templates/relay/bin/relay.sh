@@ -46,6 +46,8 @@
 # suite (<cmd_test*>, <cmd_typecheck> are read for Phase (b) use).
 
 set -euo pipefail
+export LC_ALL=C
+export LANG=C
 
 ROLES=(planner plan_reviewer coder code_reviewer qa committer)
 VALID_ROLES=" planner plan_reviewer coder code_reviewer qa committer cleanup "
@@ -84,11 +86,12 @@ now_unix() {
   fi
 }
 
-# validate_numeric_hours: DURATION_HOURS must be a positive decimal (1, 1.5; not .5 or 5.).
+# validate_numeric_hours: DURATION_HOURS must be a positive decimal <= 168 (1, 1.5; not .5 or 5.).
 validate_numeric_hours() {
   local v="$DURATION_HOURS"
-  [[ $v =~ ^[0-9]+(\.[0-9]+)?$ ]] && awk -v h="$v" 'BEGIN{exit !(h+0>0)}' \
-    || die 2 "--hours must be a positive number (e.g. 1 or 1.5): $v"
+  local max_hours=168
+  [[ $v =~ ^[0-9]+(\.[0-9]+)?$ ]] && awk -v h="$v" -v m="$max_hours" 'BEGIN{exit !(h+0>0 && h+0<=m)}' \
+    || die 2 "--hours must be a positive number <= $max_hours (e.g. 1 or 1.5): $v"
 }
 
 # validate_fake_now: when set, RELAY_FAKE_NOW must be a non-negative integer (checked even without RELAY_MOCK_DIR).
