@@ -24,7 +24,7 @@ model heavier than the task needs.
 
 Then fill in `.ai/CLAUDE.md` and set the model tiers in `.ai/config`.
 
-Relay is optional — a bundled autonomous orchestrator that reads `.ai/config` for per-role model tiers and drives a planner → reviewer → coder → QA → committer loop. See SPEC §Relay.
+Relay is optional — a bundled autonomous orchestrator that reads `.ai/config` for per-role model tiers and drives a planner → plan-reviewer → coder → code-reviewer → QA → committer → cleanup loop. See SPEC §Relay.
 
 ## Layout
 
@@ -64,6 +64,7 @@ external orchestrator can consume the same declaration.
 | `setup.sh` | `--init` scaffolds a project; `--self` composes aicr's own `.ai/`; `--tools` installs token-optimization tooling |
 | [docs/templates.md](docs/templates.md) | What each template file is for, and how to fill it |
 | [docs/hooks.md](docs/hooks.md) | Hook contract, wiring, and testing |
+| [docs/targets.md](docs/targets.md) | Non-Claude install targets (codex, qwen, dsh) for `setup.sh --init --target` |
 | [docs/token-optimization.md](docs/token-optimization.md) | Tooling below the spec: MCP servers, CLI, settings |
 
 Markdown and Bash — the spec has to be readable and runnable anywhere, which
