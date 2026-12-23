@@ -21,7 +21,7 @@ run env RELAY_MOCK_DIR="$scen" RELAY_FAKE_NOW="$FAKE_NOW" \
 
 assert_eq "exit 0" 0 "$RC"
 assert_jq_eq "$OUT" '.stop_reason' three_failed_cycles
-assert_jq_eq "$OUT" '.cycles' 3
+assert_jq_eq "$OUT" '.cycles_attempted' 3
 assert_jq_eq "$OUT" '.cleanup.status' planned
 assert_log_contains "$LOG" 'ABORTED cycle_cap_predispatch 85min elapsed_min=[0-9]+'
 assert_log_lacks "$LOG" 'ABORTED duration_cap'

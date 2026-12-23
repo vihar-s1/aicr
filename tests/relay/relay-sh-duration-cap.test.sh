@@ -16,7 +16,7 @@ run env RELAY_MOCK_DIR="$scen" RELAY_FAKE_NOW="$(( $(date -u +%s) + 100000 ))" \
   bash "$RELAY_SH" --project "$PROJ/project.md"
 assert_eq "exit 0" 0 "$RC"
 assert_jq_eq "$OUT" '.stop_reason' duration_cap
-assert_jq_eq "$OUT" '.cycles' 1
+assert_jq_eq "$OUT" '.cycles_attempted' 1
 assert_jq_eq "$OUT" '.cleanup.status' planned
 assert_log_contains "$LOG" 'STOP duration_cap'
 assert_log_contains "$LOG" 'ABORTED duration_cap elapsed_min='

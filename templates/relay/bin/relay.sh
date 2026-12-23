@@ -298,12 +298,12 @@ emit_final_json() {
   if [ "$CLEANUP_REASON" = "fatal_context" ]; then
     jq -cn --arg s "$STOP_REASON" --argjson c "$CYCLES_RUN" --arg hb "$HEAD_BEFORE" \
       --arg ha "$HEAD_AFTER" --argjson d "$duration_s" \
-      '{stop_reason:$s,cycles:$c,head_before:$hb,head_after:$ha,cleanup:{status:"skipped",reason:"fatal_context"},duration_s:$d}'
+      '{stop_reason:$s,cycles_attempted:$c,head_before:$hb,head_after:$ha,cleanup:{status:"skipped",reason:"fatal_context"},duration_s:$d}'
   else
     jq -cn --arg s "$STOP_REASON" --argjson c "$CYCLES_RUN" --arg hb "$HEAD_BEFORE" \
       --arg ha "$HEAD_AFTER" --argjson d "$duration_s" --arg m "${CLEANUP_MODE_OUT:-$P_CLEANUP_MODE}" \
       --arg st "$CLEANUP_STATUS" --argjson bb "$CLEANUP_BACKUP" --arg r "$CLEANUP_REASON" \
-      '{stop_reason:$s,cycles:$c,head_before:$hb,head_after:$ha,
+      '{stop_reason:$s,cycles_attempted:$c,head_before:$hb,head_after:$ha,
         cleanup:({mode:$m,status:$st,backup_branch:$bb} + (if $r == "" then {} else {reason:$r} end)),
         duration_s:$d}'
   fi
