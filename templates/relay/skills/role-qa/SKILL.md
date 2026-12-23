@@ -87,4 +87,6 @@ If any match, do NOT retry. Return status `infrastructure_smell` with the offend
 
 `infrastructure` is present only when `status == "infrastructure_smell"`.
 
+- status: "pass" | "fail" | "infrastructure_smell". REQUIRED — relay.sh exits 15 (QA_FAIL missing_status) if .status is absent, empty, or non-string.
+
 Do NOT edit production files. Do NOT update the tracker or changes log.

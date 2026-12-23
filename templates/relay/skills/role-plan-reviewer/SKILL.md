@@ -38,6 +38,8 @@ You are the second agent in a cycle. The planner handed you a plan; your job is 
 
 Return `{ verdict: "approve" | "revise", revisions: [...], concerns: [...] }`.
 
+- verdict: "approve" | "revise". REQUIRED — relay.sh exits 13 (PLAN_REVIEWER_FAIL missing_verdict) if .verdict is absent, empty, or non-string. Never omit even when concerns:[] is empty.
+
 - `approve`: plan is good enough to execute as-is. Coder gets the plan verbatim.
 - `revise`: plan needs changes before coding. List concrete revisions — not vague suggestions. Each revision names what to drop, add, or restructure. The coder treats `revisions` as mandatory and `concerns` as advisory.
 

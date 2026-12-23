@@ -66,6 +66,8 @@ Do not edit `<changes_log_path>` — that is the committer's file.
 
 Return a JSON object with your plan. Make it concrete; later agents cannot re-interrogate you.
 
+- feature: non-empty string naming the feature. REQUIRED (unless returning the done shape; see note below) — relay.sh exits 12 (PLANNER_FAIL missing_plan_fields) if .feature is absent, empty, or non-string.
+
 ```
 {
   "done": false,
@@ -90,3 +92,5 @@ Or, if nothing remains:
 ```
 { "done": true }
 ```
+
+Note: the LLM orchestrator reads `done: true` to detect a drained backlog. The script driver (relay.sh) reads `.planner_done == true` for the same signal — check the driver you target.

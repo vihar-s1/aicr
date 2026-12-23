@@ -51,6 +51,8 @@ You are the fourth agent in a cycle. The coder just wrote changes to the working
 
 Return `{ verdict: "approve" | "revise", ok: boolean, issues: [{severity: "block"|"warn", file, line?, summary, failure_scenario}] }`.
 
+- verdict: "approve" | "revise". REQUIRED — relay.sh exits 14 (CODE_REVIEWER_FAIL missing_verdict) if .verdict is absent, empty, or non-string.
+
 - `block` = must be fixed before QA runs.
 - `warn` = noted but doesn't block.
 - `ok: true` iff there are zero `block` issues.

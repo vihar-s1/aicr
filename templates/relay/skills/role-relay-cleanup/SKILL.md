@@ -114,6 +114,8 @@ Append to `<run_log_path>`:
 <ISO-UTC> CLEANUP dry-run run_id=<run_id> commits=<n> groups=<k> proposed_squashes=<n-k>
 ```
 
+- status: "skipped" | "proposed" | "applied" | "aborted" | "aborted_self". REQUIRED — relay.sh exits 11 (CLEANUP_FAIL missing_status) if .status is absent, empty, or non-string.
+
 Return:
 
 ```json
