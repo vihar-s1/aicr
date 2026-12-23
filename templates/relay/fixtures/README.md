@@ -15,3 +15,11 @@ Exit 12: the planner role returned JSON with neither `planner_done:true` nor a n
 `plan-reviewer-missing-verdict` (c1 plan_reviewer JSON is `{}`, no non-empty string `.verdict`) exercises the plan-reviewer guard: `relay.sh` logs `ROLE_FAIL plan_reviewer missing_verdict`, prints nothing on stdout and exits 13.
 
 Exit 13: the plan_reviewer role returned JSON without a non-empty string `.verdict` (`PLAN_REVIEWER_FAIL missing_verdict`).
+
+`code-reviewer-missing-verdict` (c1 code_reviewer JSON is `{}`, no non-empty string `.verdict`) exercises the code-reviewer guard: `relay.sh` logs `ROLE_FAIL code_reviewer missing_verdict`, prints nothing on stdout and exits 14.
+
+Exit 14: the code_reviewer role returned JSON without a non-empty string `.verdict` (`CODE_REVIEWER_FAIL missing_verdict`).
+
+`qa-missing-status` (c1 qa JSON is `{}`, no non-empty string `.status`) exercises the qa guard: `relay.sh` logs `ROLE_FAIL qa missing_status`, prints nothing on stdout and exits 15.
+
+Exit 15: the qa role returned JSON without a non-empty string `.status` (`QA_FAIL missing_status`).

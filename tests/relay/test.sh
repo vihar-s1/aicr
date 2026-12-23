@@ -34,6 +34,8 @@ bash tests/relay/relay-sh-cleanup-status.test.sh || rc=1
 bash tests/relay/relay-sh-cleanup-no-status.test.sh || rc=1
 bash tests/relay/relay-sh-planner-missing-both.test.sh || rc=1
 bash tests/relay/relay-sh-plan-reviewer-missing-verdict.test.sh || rc=1
+bash tests/relay/relay-sh-code-reviewer-missing-verdict.test.sh || rc=1
+bash tests/relay/relay-sh-qa-missing-status.test.sh || rc=1
 bash tests/relay/relay-sh-cycle-cap.test.sh || rc=1
 
 [ "$rc" = 0 ] && echo "relay template (orchestrator + role skills): all assertions passed"
