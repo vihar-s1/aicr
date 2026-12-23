@@ -1,0 +1,3 @@
+# Relay fixtures
+
+Each scenario directory holds `c<n>/<role>.json` files, one per role per cycle (`planner`, `plan_reviewer`, `coder`, `code_reviewer`, `qa`, `committer`, plus `cleanup` in the final cycle). `bin/relay.sh` reads them when `RELAY_MOCK_DIR` points at a scenario: planner returns `planner_done`, reviewers `verdict` (`approve`), coder and committer `status` (`ok`), qa `status` (`pass`), cleanup `mode`, `status` and `backup_branch`. Any role may return `{"error":"fatal_context"}` to stop the run. A missing or non-JSON fixture is a role failure (exit 10). Scenarios: `happy-path` (ships one cycle, planner done in c2), `three-fail` (committer fails three cycles), `fatal-context` (coder fatal, no cleanup).

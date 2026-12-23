@@ -23,5 +23,11 @@ for role in code-reviewer coder committer plan-reviewer planner qa; do
   if grep -Eqi '\b(opus|sonnet|haiku)\b' "$s"; then fail "hardcoded model name in $s"; fi
 done
 
+bash tests/relay/relay-sh-happy-path.test.sh || rc=1
+bash tests/relay/relay-sh-three-fail.test.sh || rc=1
+bash tests/relay/relay-sh-fatal-context.test.sh || rc=1
+bash tests/relay/relay-sh-duration-cap.test.sh || rc=1
+bash tests/relay/relay-sh-divergence.test.sh || rc=1
+
 [ "$rc" = 0 ] && echo "relay template (orchestrator + role skills): all assertions passed"
 exit "$rc"
