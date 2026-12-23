@@ -166,10 +166,11 @@ if [ "$MODE" = init ] || [ "$MODE" = self ]; then
     fi
   fi
 
+  # Per-target memory filenames: see docs/targets.md
   case "$TARGET_AI" in
     codex) LINK_NAME=AGENTS.md ;;
     qwen)  LINK_NAME=QWEN.md ;;
-    dsh)   LINK_NAME=DSH.md ;;
+    dsh)   LINK_NAME=AGENTS.md ;;
     *)     LINK_NAME=CLAUDE.md ;;
   esac
   step "$LINK_NAME symlink"

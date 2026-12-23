@@ -17,6 +17,7 @@ model heavier than the task needs.
 ./validate.sh ../your-project            # check your work
 ./validate.sh --measure ../your-project  # what the always-loaded files cost
 ./validate.sh --check ../your-project    # emitted Cursor/Copilot files still match .ai/
+./setup.sh --init ../your-project --target codex|qwen|dsh  # non-Claude assistant (see docs/targets.md)
 ./setup.sh --relay ../your-project     # install the autonomous relay orchestrator (optional)
 ./setup.sh --tools --compression rtk|headroom|both|none  # token tooling (see docs/token-optimization.md)
 ```
