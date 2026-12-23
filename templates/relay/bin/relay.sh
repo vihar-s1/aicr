@@ -28,6 +28,7 @@
 #   9   invalid role name (outside the fixed role set)
 #   10  fixture missing or not valid JSON (role failure)
 #   11  cleanup role JSON lacks .status (CLEANUP_FAIL missing_status)
+#   12  planner role JSON lacks planner_done:true AND non-empty .feature (PLANNER_FAIL missing_plan_fields)
 #
 # Environment:
 #   RELAY_MOCK_DIR   directory of fixtures; enables mock dispatch.
@@ -248,6 +249,11 @@ run_cycle() {
       append_run_log "$cycle" CYCLE_END planner_done
       CYCLE_RESULT="stop"; STOP_REASON="planner_done"
       return 0
+    fi
+    if [ "$role" = "planner" ] && ! printf '%s' "$ROLE_OUT" | jq -e '(.feature|type=="string") and (.feature|length>0)' >/dev/null 2>&1; then
+      append_run_log "$cycle" ROLE_FAIL planner missing_plan_fields
+      append_run_log "$cycle" CYCLE_END failed
+      die 12 "PLANNER_FAIL missing_plan_fields"
     fi
     if role_ok "$role" "$ROLE_OUT"; then
       append_run_log "$cycle" ROLE_END "$role" ok

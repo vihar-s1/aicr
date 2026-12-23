@@ -7,3 +7,7 @@ Cleanup scenarios: `cleanup-aborted` (planner done in c1; cleanup returns `abort
 `cleanup-no-status` (cycle 1 ships, planner done in c2; cleanup JSON has no `.status`) exercises the missing-status guard: `relay.sh` logs `CLEANUP_END <mode> failed reason=missing_status`, prints nothing on stdout and exits 11.
 
 Exit 11: the cleanup role returned JSON without a non-empty string `.status` (`CLEANUP_FAIL missing_status`).
+
+`planner-missing-both` (c1 planner JSON has neither `planner_done` nor a non-empty `.feature`) exercises the planner guard: `relay.sh` logs `ROLE_FAIL planner missing_plan_fields`, prints nothing on stdout and exits 12.
+
+Exit 12: the planner role returned JSON with neither `planner_done:true` nor a non-empty string `.feature` (`PLANNER_FAIL missing_plan_fields`).

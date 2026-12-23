@@ -32,6 +32,7 @@ bash tests/relay/driver-select.test.sh || rc=1
 bash tests/relay/relay-sh-input-validation.test.sh || rc=1
 bash tests/relay/relay-sh-cleanup-status.test.sh || rc=1
 bash tests/relay/relay-sh-cleanup-no-status.test.sh || rc=1
+bash tests/relay/relay-sh-planner-missing-both.test.sh || rc=1
 bash tests/relay/relay-sh-cycle-cap.test.sh || rc=1
 
 [ "$rc" = 0 ] && echo "relay template (orchestrator + role skills): all assertions passed"
