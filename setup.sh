@@ -174,12 +174,33 @@ if [ "$MODE" = init ] || [ "$MODE" = self ]; then
     *)     LINK_NAME=CLAUDE.md ;;
   esac
   step "$LINK_NAME symlink"
-  if [ -e "$TARGET/$LINK_NAME" ] || [ -L "$TARGET/$LINK_NAME" ]; then
-    skip "$LINK_NAME already at project root"
-  else
+  LINK_PATH="$TARGET/$LINK_NAME"
+  cur=$(readlink "$LINK_PATH" 2>/dev/null || true)
+  if [ ! -e "$LINK_PATH" ] && [ ! -L "$LINK_PATH" ]; then
     ( cd "$TARGET" && ln -s .ai/CLAUDE.md "$LINK_NAME" )
     ok "$LINK_NAME -> .ai/CLAUDE.md"
+  elif [ ! -L "$LINK_PATH" ]; then
+    skip "$LINK_NAME exists as a regular file; leaving it"
+  elif [ -e "$LINK_PATH" ]; then
+    skip "$LINK_NAME is a symlink to $cur; leaving it"
+  elif [ "$cur" = ".ai/CLAUDE.md" ] && [ ! -e "$TARGET/.ai/CLAUDE.md" ]; then
+    info "WARN: .ai/CLAUDE.md missing; cannot repair $LINK_NAME; skipping"
+  else
+    backup="$LINK_NAME.bak.$(date +%Y%m%d%H%M%S)"
+    if [ -e "$TARGET/$backup" ] || [ -L "$TARGET/$backup" ]; then
+      backup="$backup.$$"
+    fi
+    ( cd "$TARGET" && mv -n "$LINK_NAME" "$backup" && ln -s .ai/CLAUDE.md "$LINK_NAME" )
+    ok "$LINK_NAME was dangling; backed up to $backup and recreated"
   fi
+
+  # Siblings left by a prior --target
+  for sib in CLAUDE.md AGENTS.md QWEN.md; do
+    [ "$sib" = "$LINK_NAME" ] && continue
+    if [ -L "$TARGET/$sib" ] && [ "$(readlink "$TARGET/$sib")" = ".ai/CLAUDE.md" ]; then
+      info "$sib still points at .ai/CLAUDE.md from a prior --target; remove by hand if unwanted"
+    fi
+  done
 
   step "Hook wiring"
   if [ "$TARGET_AI" = codex ] || [ "$TARGET_AI" = qwen ] || [ "$TARGET_AI" = dsh ]; then

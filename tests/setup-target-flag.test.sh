@@ -84,4 +84,42 @@ grep -qF '[aicr] target=dsh' <<<"$OUT" || fail "j: output lacks target=dsh"
 [ ! -e "$D/.claude" ] || fail "j: .claude/ exists"
 rm -rf "$D"
 
+# (k) dangling symlink repaired with backup
+D=$(mktemp -d)
+ln -s does/not/exist "$D/CLAUDE.md"
+"$ROOT/setup.sh" --init "$D" --target claude >/dev/null 2>&1 </dev/null; RC=$?
+[ "$RC" = 0 ] || fail "k: rc=$RC"
+[ -L "$D/CLAUDE.md" ] && [ "$(readlink "$D/CLAUDE.md")" = ".ai/CLAUDE.md" ] || fail "k: CLAUDE.md not repaired"
+ls "$D"/CLAUDE.md.bak.* >/dev/null 2>&1 || fail "k: no backup"
+rm -rf "$D"
+
+# (l) cross-target switch keeps old link, notes it
+D=$(mktemp -d)
+"$ROOT/setup.sh" --init "$D" --target claude >/dev/null 2>&1 </dev/null
+OUT=$("$ROOT/setup.sh" --init "$D" --target codex 2>&1 </dev/null); RC=$?
+[ "$RC" = 0 ] || fail "l: rc=$RC"
+[ "$(readlink "$D/AGENTS.md")" = ".ai/CLAUDE.md" ] || fail "l: AGENTS.md wrong"
+[ "$(readlink "$D/CLAUDE.md")" = ".ai/CLAUDE.md" ] || fail "l: CLAUDE.md gone"
+grep -qF "CLAUDE.md still points at .ai/CLAUDE.md from a prior --target" <<<"$OUT" || fail "l: no sibling note"
+rm -rf "$D"
+
+# (m) same-target re-run: no backup, says leaving it
+D=$(mktemp -d)
+"$ROOT/setup.sh" --init "$D" --target codex >/dev/null 2>&1 </dev/null
+OUT=$("$ROOT/setup.sh" --init "$D" --target codex 2>&1 </dev/null); RC=$?
+[ "$RC" = 0 ] || fail "m: rc=$RC"
+ls "$D"/AGENTS.md.bak.* >/dev/null 2>&1 && fail "m: backup created"
+grep -qF "leaving it" <<<"$OUT" || fail "m: no leaving-it msg"
+rm -rf "$D"
+
+# (n) live symlink elsewhere: user wins
+D=$(mktemp -d)
+E=$(mktemp)
+ln -s "$E" "$D/CLAUDE.md"
+"$ROOT/setup.sh" --init "$D" --target claude >/dev/null 2>&1 </dev/null; RC=$?
+[ "$RC" = 0 ] || fail "n: rc=$RC"
+[ "$(readlink "$D/CLAUDE.md")" = "$E" ] || fail "n: symlink changed"
+ls "$D"/CLAUDE.md.bak.* >/dev/null 2>&1 && fail "n: backup created"
+rm -rf "$D" "$E"
+
 echo "tests/setup-target-flag: all assertions passed"

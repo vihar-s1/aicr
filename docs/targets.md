@@ -39,3 +39,10 @@ built-in skills, but aicr wires none of them.
 - **Hook model:** not wired by aicr; hooks inert
 - **Preset skills:** not installed by aicr
 - **Source:** https://docs.factory.com/cli/configuration/agents-md ("Use AGENTS.md for new guidance"; CLAUDE.md also read)
+
+## Idempotency
+
+The symlink step is user-wins: setup.sh never overwrites a live file or
+symlink, even one pointing elsewhere. Only a dangling symlink is backed up
+(as `<name>.bak.<timestamp>`) and recreated. Backups land in the project root;
+consider a `.gitignore` entry for `*.bak.*`. aicr does not edit `.gitignore`.
