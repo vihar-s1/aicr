@@ -3,3 +3,7 @@
 Each scenario directory holds `c<n>/<role>.json` files, one per role per cycle (`planner`, `plan_reviewer`, `coder`, `code_reviewer`, `qa`, `committer`, plus `cleanup` in the final cycle). `bin/relay.sh` reads them when `RELAY_MOCK_DIR` points at a scenario: planner returns `planner_done`, reviewers `verdict` (`approve`), coder and committer `status` (`ok`), qa `status` (`pass`), cleanup `mode`, `status` and `backup_branch`. Any role may return `{"error":"fatal_context"}` to stop the run. A missing or non-JSON fixture is a role failure (exit 10). Scenarios: `happy-path` (ships one cycle, planner done in c2), `three-fail` (committer fails three cycles), `fatal-context` (coder fatal, no cleanup).
 
 Cleanup scenarios: `cleanup-aborted` (planner done in c1; cleanup returns `aborted` with `reason` `protected_branch`) and `cleanup-failed` (cleanup in `apply` mode returns `failed` with `reason` `rebase_conflict`). The cleanup fixture may carry an optional `reason` field, a single snake_case token. It is surfaced only when status is `aborted` or `failed`: as `reason=<token>` on the `CLEANUP_END` log line and as `cleanup.reason` in the final JSON.
+
+`cleanup-no-status` (cycle 1 ships, planner done in c2; cleanup JSON has no `.status`) exercises the missing-status guard: `relay.sh` logs `CLEANUP_END <mode> failed reason=missing_status`, prints nothing on stdout and exits 11.
+
+Exit 11: the cleanup role returned JSON without a non-empty string `.status` (`CLEANUP_FAIL missing_status`).

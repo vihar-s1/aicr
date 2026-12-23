@@ -27,6 +27,7 @@
 #       never calls route-tier.sh yet and the stderr message differs.
 #   9   invalid role name (outside the fixed role set)
 #   10  fixture missing or not valid JSON (role failure)
+#   11  cleanup role JSON lacks .status (CLEANUP_FAIL missing_status)
 #
 # Environment:
 #   RELAY_MOCK_DIR   directory of fixtures; enables mock dispatch.
@@ -273,8 +274,13 @@ run_cleanup() {
   fi
   append_run_log "$cycle" CLEANUP_START "$P_CLEANUP_MODE"
   role_dispatch cleanup "$cycle"
+  # Fail fast if cleanup role JSON lacks a usable .status.
+  if ! printf '%s' "$ROLE_OUT" | jq -e '(.status|type=="string") and (.status|length>0)' >/dev/null 2>&1; then
+    append_run_log "$cycle" CLEANUP_END "$P_CLEANUP_MODE" failed reason=missing_status
+    die 11 "CLEANUP_FAIL missing_status"
+  fi
   mode="$(printf '%s' "$ROLE_OUT" | jq -r --arg m "$P_CLEANUP_MODE" '.mode // $m')"
-  status="$(printf '%s' "$ROLE_OUT" | jq -r '.status // "skipped"')"
+  status="$(printf '%s' "$ROLE_OUT" | jq -r '.status')"
   backup="$(printf '%s' "$ROLE_OUT" | jq -c '.backup_branch // null')"
   local reason=""
   case "$status" in
