@@ -36,9 +36,9 @@ You are the second agent in a cycle. The planner handed you a plan; your job is 
 
 ## Output contract
 
-Return `{ verdict: "approved" | "revise", revisions: [...], concerns: [...] }`.
+Return `{ verdict: "approve" | "revise", revisions: [...], concerns: [...] }`.
 
-- `approved`: plan is good enough to execute as-is. Coder gets the plan verbatim.
+- `approve`: plan is good enough to execute as-is. Coder gets the plan verbatim.
 - `revise`: plan needs changes before coding. List concrete revisions — not vague suggestions. Each revision names what to drop, add, or restructure. The coder treats `revisions` as mandatory and `concerns` as advisory.
 
 Do NOT edit files. Do NOT touch the tracker.

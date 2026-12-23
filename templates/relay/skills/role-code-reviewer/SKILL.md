@@ -49,11 +49,12 @@ You are the fourth agent in a cycle. The coder just wrote changes to the working
 
 ## Output contract
 
-Return `{ issues: [{severity: "block"|"warn", file, line?, summary, failure_scenario}], ok: boolean }`.
+Return `{ verdict: "approve" | "revise", ok: boolean, issues: [{severity: "block"|"warn", file, line?, summary, failure_scenario}] }`.
 
 - `block` = must be fixed before QA runs.
 - `warn` = noted but doesn't block.
 - `ok: true` iff there are zero `block` issues.
+- `verdict == "approve"` iff `ok == true` (zero `block` issues).
 
 If there are `block` issues, the coder will be sent back for a fix pass BEFORE QA runs tests. Only report what you can defend with a concrete failure scenario — no stylistic nits.
 

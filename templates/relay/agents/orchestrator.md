@@ -232,7 +232,7 @@ Spawn a general-purpose subagent (pass the literal resolved plan_reviewer model 
 <ISO-UTC> c<n> PLAN_REVIEWER <verdict>
 ```
 
-If `verdict == "revise"`, pass revisions back to a new planner subagent **once** (reuse the resolved plan_reviewer model from the pre-cycle block as the planner's `model` for this revision pass — not the per-slice planner model). If still revised on the second return, accept and continue. If `approved`, continue.
+If `verdict == "revise"`, pass revisions back to a new planner subagent **once** (reuse the resolved plan_reviewer model from the pre-cycle block as the planner's `model` for this revision pass — not the per-slice planner model). If still revised on the second return, accept and continue. If `verdict` is `approve`, continue.
 
 ### 3. Coder
 
