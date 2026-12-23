@@ -19,7 +19,7 @@ rm -rf "$D"
 grep -q 'unknown --target' <<<"$ERR" || fail "b: stderr lacks 'unknown --target'"
 
 # (c) unimplemented targets
-for t in qwen dsh; do
+for t in dsh; do
   D=$(mktemp -d)
   ERR=$("$ROOT/setup.sh" --init "$D" --target "$t" 2>&1 >/dev/null </dev/null); RC=$?
   rm -rf "$D"
@@ -62,6 +62,20 @@ grep -qF '[aicr] target=codex' <<<"$OUT" || fail "h: output lacks target=codex"
 [ "$(readlink "$D/AGENTS.md")" = ".ai/CLAUDE.md" ] || fail "h: AGENTS.md wrong target"
 [ ! -e "$D/CLAUDE.md" ] && [ ! -L "$D/CLAUDE.md" ] || fail "h: CLAUDE.md exists"
 [ ! -e "$D/.claude" ] || fail "h: .claude/ exists"
+rm -rf "$D"
+
+# (i) qwen install: QWEN.md symlink, no CLAUDE.md/AGENTS.md, no .claude/, idempotent
+D=$(mktemp -d)
+ERR=$("$ROOT/setup.sh" --init "$D" --target qwen 2>&1 >/dev/null </dev/null); RC=$?
+[ "$RC" = 0 ] || fail "i: rc=$RC"
+OUT=$("$ROOT/setup.sh" --init "$D" --target qwen 2>&1 </dev/null); RC=$?
+[ "$RC" = 0 ] || fail "i: second run rc=$RC"
+grep -qF '[aicr] target=qwen' <<<"$OUT" || fail "i: output lacks target=qwen"
+[ -L "$D/QWEN.md" ] || fail "i: QWEN.md not a symlink"
+[ "$(readlink "$D/QWEN.md")" = ".ai/CLAUDE.md" ] || fail "i: QWEN.md wrong target"
+[ ! -e "$D/CLAUDE.md" ] && [ ! -L "$D/CLAUDE.md" ] || fail "i: CLAUDE.md exists"
+[ ! -e "$D/AGENTS.md" ] && [ ! -L "$D/AGENTS.md" ] || fail "i: AGENTS.md exists"
+[ ! -e "$D/.claude" ] || fail "i: .claude/ exists"
 rm -rf "$D"
 
 echo "tests/setup-target-flag: all assertions passed"

@@ -84,8 +84,8 @@ while [ $# -gt 0 ]; do
 done
 
 case "$TARGET_AI" in
-  claude|codex) : ;;
-  qwen|dsh)
+  claude|codex|qwen) : ;;
+  dsh)
     echo "[aicr] target '$TARGET_AI' not yet implemented — tracked as #11b/c/d" >&2
     exit 1 ;;
   *)
@@ -169,11 +169,11 @@ if [ "$MODE" = init ] || [ "$MODE" = self ]; then
     fi
   fi
 
-  if [ "$TARGET_AI" = codex ]; then
-    LINK_NAME=AGENTS.md
-  else
-    LINK_NAME=CLAUDE.md
-  fi
+  case "$TARGET_AI" in
+    codex) LINK_NAME=AGENTS.md ;;
+    qwen)  LINK_NAME=QWEN.md ;;
+    *)     LINK_NAME=CLAUDE.md ;;
+  esac
   step "$LINK_NAME symlink"
   if [ -e "$TARGET/$LINK_NAME" ] || [ -L "$TARGET/$LINK_NAME" ]; then
     skip "$LINK_NAME already at project root"
@@ -183,12 +183,12 @@ if [ "$MODE" = init ] || [ "$MODE" = self ]; then
   fi
 
   step "Hook wiring"
-  if [ "$TARGET_AI" = codex ]; then
-    info "[aicr] codex has no PreToolUse/PostToolUse hooks; .ai/hooks/ copied but inert"
+  if [ "$TARGET_AI" = codex ] || [ "$TARGET_AI" = qwen ]; then
+    info "[aicr] $TARGET_AI hooks not wired by aicr; .ai/hooks/ copied but inert"
   else
     mkdir -p "$TARGET/.claude"
   fi
-  if [ "$TARGET_AI" = codex ]; then
+  if [ "$TARGET_AI" = codex ] || [ "$TARGET_AI" = qwen ]; then
     :
   elif [ -f "$TARGET/.claude/settings.json" ] && grep -q "exclude-guard" "$TARGET/.claude/settings.json"; then
     skip "hooks already wired in .claude/settings.json"
