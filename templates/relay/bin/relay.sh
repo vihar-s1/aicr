@@ -218,12 +218,14 @@ run_cycle() {
       rc=0
       pre_dispatch_guard || rc=$?
       if [ "$rc" -eq 2 ]; then
-        append_run_log "$cycle" ABORTED duration_cap
+        local now_s; now_s=$(now_unix)
+        append_run_log "$cycle" ABORTED duration_cap "elapsed_min=$(((now_s - RUN_START_UNIX)/60))"
         append_run_log "$cycle" CYCLE_END failed
         CYCLE_RESULT="stop"; STOP_REASON="duration_cap"
         return 0
       elif [ "$rc" -eq 1 ]; then
-        append_run_log "$cycle" ABORTED cycle_cap_predispatch "${CYCLE_CAP_MIN}min"
+        local now_s; now_s=$(now_unix)
+        append_run_log "$cycle" ABORTED cycle_cap_predispatch "${CYCLE_CAP_MIN}min" "elapsed_min=$(((now_s - CYCLE_START_UNIX)/60))"
         append_run_log "$cycle" CYCLE_END failed
         CYCLE_RESULT="failed"
         return 0

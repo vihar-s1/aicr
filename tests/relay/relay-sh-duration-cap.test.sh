@@ -19,6 +19,7 @@ assert_jq_eq "$OUT" '.stop_reason' duration_cap
 assert_jq_eq "$OUT" '.cycles' 1
 assert_jq_eq "$OUT" '.cleanup.status' planned
 assert_log_contains "$LOG" 'STOP duration_cap'
+assert_log_contains "$LOG" 'ABORTED duration_cap elapsed_min='
 
 # RELAY_FAKE_NOW without RELAY_MOCK_DIR is ignored: real path, exit 7.
 PROJ2="$(mktemp -d "$FIXTURES/proj.XXXXXX")"
