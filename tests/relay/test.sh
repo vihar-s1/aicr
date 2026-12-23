@@ -30,6 +30,7 @@ bash tests/relay/relay-sh-duration-cap.test.sh || rc=1
 bash tests/relay/relay-sh-divergence.test.sh || rc=1
 bash tests/relay/driver-select.test.sh || rc=1
 bash tests/relay/relay-sh-input-validation.test.sh || rc=1
+bash tests/relay/relay-sh-cleanup-status.test.sh || rc=1
 
 [ "$rc" = 0 ] && echo "relay template (orchestrator + role skills): all assertions passed"
 exit "$rc"

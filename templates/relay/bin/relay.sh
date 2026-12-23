@@ -274,7 +274,19 @@ run_cleanup() {
   mode="$(printf '%s' "$ROLE_OUT" | jq -r --arg m "$P_CLEANUP_MODE" '.mode // $m')"
   status="$(printf '%s' "$ROLE_OUT" | jq -r '.status // "skipped"')"
   backup="$(printf '%s' "$ROLE_OUT" | jq -c '.backup_branch // null')"
-  append_run_log "$cycle" CLEANUP_END "$mode" "$status"
+  local reason=""
+  case "$status" in
+    aborted|failed)
+      reason="$(printf '%s' "$ROLE_OUT" | jq -r '.reason // empty' | tr -s '[:space:]' '_' | head -n1)"
+      reason="${reason%_}"
+      ;;
+  esac
+  if [ -n "$reason" ]; then
+    append_run_log "$cycle" CLEANUP_END "$mode" "$status" "reason=$reason"
+  else
+    append_run_log "$cycle" CLEANUP_END "$mode" "$status"
+  fi
+  CLEANUP_REASON="$reason"
   CLEANUP_STATUS="$status"; CLEANUP_MODE_OUT="$mode"; CLEANUP_BACKUP="$backup"
 }
 
