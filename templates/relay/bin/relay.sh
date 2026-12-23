@@ -184,6 +184,8 @@ role_dispatch() {
 }
 
 # pre_dispatch_guard <cycle>: 0 ok, 1 cycle cap hit, 2 run cap hit.
+# Script driver aborts eagerly on run-cap; the LLM driver (orchestrator.md §8)
+# lets the in-flight cycle finish through the committer. Both surface duration_cap.
 pre_dispatch_guard() {
   local now elapsed_min
   now="$(now_unix)"

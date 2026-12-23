@@ -278,7 +278,7 @@ Do not stop. The cycle still shipped. Drift is a signal for human review.
 
 If the cycle shipped a commit, reset the "consecutive failed" counter to 0. If it failed (block_unresolved, qa_unresolved, infrastructure_smell, stall, role_self_abort), increment. If counter hits 3, stop with `three_failed_cycles`.
 
-Check elapsed time: `now_unix = date -u +%s`; `run_elapsed_hours = (now_unix - start_time_unix) / 3600`. If `run_elapsed_hours >= duration_hours`, stop with `duration_cap` — do not start another cycle. (If a cycle is currently in-flight when the cap would fire, let it finish through the committer first; the pre-dispatch guard in § 0 handles mid-cycle stalls, so the completing cycle will not drag on past its own 90-min cap.)
+Check elapsed time: `now_unix = date -u +%s`; `run_elapsed_hours = (now_unix - start_time_unix) / 3600`. If `run_elapsed_hours >= duration_hours`, stop with `duration_cap` — do not start another cycle. The LLM driver (this file) lets the in-flight cycle finish through the committer before stopping. The script driver in `templates/relay/bin/relay.sh` instead aborts at the next pre-dispatch guard (role boundary), since its role dispatches have no mid-role sunk cost to preserve. Both surface `stop_reason: "duration_cap"`.
 
 Otherwise, start the next cycle: reset `cycle_start_unix` on the next role's first dispatch.
 
